@@ -41,7 +41,7 @@ llamacpp_url 修改。
 
   # 整個目錄、雙語對照、輸出到另一個目錄
   srt-translator-rs translate ./subs -s 英文 -t 繁體中文 -d 雙語對照 -o ./out
-  （-o 的目錄必須已存在，否則會輸出到輸入檔旁邊）
+  （-o 指定的目錄不存在時會自動建立）
 
   srt-translator-rs models            列出可用模型
   srt-translator-rs glossary list     術語表管理

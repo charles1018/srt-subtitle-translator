@@ -5,9 +5,83 @@
 [![Tests](https://img.shields.io/badge/tests-957%20passed-brightgreen.svg)](tests/)
 [![Coverage](https://img.shields.io/badge/coverage-htmlcov-lightgrey.svg)](htmlcov/)
 
-基於 Python 的 SRT 字幕檔自動翻譯工具。目前支援 `llamacpp`、`openai`、`google`；Anthropic 與 OpenRouter 已不在目前支援範圍內。
+將日文、英文等字幕翻成繁體中文，可使用本機 llama.cpp、OpenAI 或 Google Gemini。提供 Rust 桌面版、命令列版和 [Python 原始碼安裝方式](#python-install)。
 
-## ✨ 功能特點
+<a id="release-install"></a>
+## 下載與安裝 GitHub Releases 版本
+
+**[下載最新正式版](https://github.com/charles1018/srt-subtitle-translator/releases/latest)** · [查看 0.1.3 更新內容](https://github.com/charles1018/srt-subtitle-translator/releases/tag/rust-v0.1.3)
+
+第一次使用建議下載桌面版（GUI）。展開發佈頁底部的 **Assets**，依作業系統選一個檔案即可。以下以 0.1.3 為例，兩種版本都不需要安裝 Python、Rust 或 uv。
+
+| 系統 | 桌面版（GUI） | 命令列版（CLI） |
+|---|---|---|
+| Windows x64 | `srt-translator-gui_0.1.3_x64-setup.exe` | `srt-translator-rs-0.1.3-x86_64-pc-windows-msvc.zip` |
+| Linux x86_64 | `srt-translator-gui_0.1.3_amd64.deb` 或 `srt-translator-gui_0.1.3_x86_64.AppImage` | `srt-translator-rs-0.1.3-x86_64-unknown-linux-gnu.tar.gz` |
+
+`Source code` 是原始碼。`.sha256` 是校驗檔，若要驗證下載內容，請一併下載同名校驗檔。Windows 可在 PowerShell 用 `Get-FileHash .\檔名 -Algorithm SHA256` 比對，Linux 可在下載目錄執行 `sha256sum -c 檔名.sha256`。
+
+### 安裝桌面版
+
+- **Windows**：按兩下 `srt-translator-gui_0.1.3_x64-setup.exe`，依指示完成後，從開始功能表開啟 **SRT Subtitle Translator**。
+- **Ubuntu 22.04 以上**：在下載目錄開啟終端機，執行下列指令，再從應用程式選單啟動。
+
+  ```bash
+  sudo apt install ./srt-translator-gui_0.1.3_amd64.deb
+  ```
+
+- **Linux AppImage**：免安裝。在下載目錄授予執行權限後啟動。
+
+  ```bash
+  chmod +x srt-translator-gui_0.1.3_x86_64.AppImage
+  ./srt-translator-gui_0.1.3_x86_64.AppImage
+  ```
+
+### 選擇翻譯服務
+
+| 服務 | 啟動前準備 | 0.1.3 推薦模型 |
+|---|---|---|
+| OpenAI | 設定 `OPENAI_API_KEY` | `gpt-6-luna` |
+| Google Gemini | 設定 `GOOGLE_API_KEY` 或 `GEMINI_API_KEY` | `gemini-3.5-flash-lite` |
+| 本機 llama.cpp | 依[安裝指南](docs/llamacpp-setup-guide.md)啟動 `llama-server`，預設連線到 `http://localhost:8080` | `Hy-MT2-7B-Q4_K_M` |
+
+雲端服務會將字幕內容送至所選供應商，並可能產生費用。只需設定所選服務的金鑰。本機模式不需要雲端金鑰，下載檔未包含模型或伺服器。
+
+雲端金鑰可設為環境變數，或在下列目錄建立名為 `.env` 的純文字檔，填入例如 `OPENAI_API_KEY=你的金鑰`。請確認檔名沒有多出 `.txt`，儲存後重新啟動程式。
+
+- Windows 桌面版預設使用 `%APPDATA%\srt-subtitle-translator\`，可貼到檔案總管網址列。
+- Linux 桌面版預設使用 `~/.local/share/srt-subtitle-translator/`。若設定了 `XDG_DATA_HOME`，請改用該目錄下的 `srt-subtitle-translator/`。
+- 桌面版若從已有 `config/` 的目錄啟動，會優先使用該目錄，其次才檢查執行檔旁的 `config/`。請將 `.env` 與 `config/` 並排放置。
+- CLI 讀取執行指令時所在目錄的 `.env`。請勿上傳或分享含金鑰的檔案。
+
+### 用桌面版翻譯第一個檔案
+
+1. 按「選擇檔案」或將 `movie.srt` 拖進視窗。
+2. 選擇來源語言和目標語言，例如英文 → 繁體中文。
+3. 在「LLM 類型」選擇已準備好的服務，確認「模型」後選擇「僅顯示翻譯」或「雙語對照」。
+4. 按「開始翻譯」。完成後查看訊息中的儲存路徑。預設會在原檔旁產生 `movie_繁體中文.srt`。
+
+### 使用免安裝命令列版
+
+Windows 請先完整解壓縮 ZIP，在含有 `srt-translator-rs.exe` 的資料夾開啟 PowerShell。以下範例使用 OpenAI，請把 `movie.srt` 放在同一資料夾。
+
+```powershell
+.\srt-translator-rs.exe version
+.\srt-translator-rs.exe translate .\movie.srt -s 英文 -t 繁體中文 -p openai -o .\out
+```
+
+Linux 請在下載目錄解壓縮，進入執行檔所在目錄後放入字幕和所需的 `.env`。
+
+```bash
+tar -xzf srt-translator-rs-0.1.3-x86_64-unknown-linux-gnu.tar.gz
+cd srt-translator-rs-0.1.3-x86_64-unknown-linux-gnu
+./srt-translator-rs version
+./srt-translator-rs translate movie.srt -s 英文 -t 繁體中文 -p openai -o ./out
+```
+
+翻譯結果在 `out/`，目錄不存在時會自動建立。使用 Google 時將 `-p openai` 改為 `-p google`，使用本機模型則改為 `-p llamacpp -m Hy-MT2-7B-Q4_K_M`。可用 `translate --help` 查看其他選項。
+
+## ✨ Python 版功能特點
 
 ### 核心功能
 - 🌍 **多語言支援**：支援日文、英文、韓文、法文、德文、西班牙文、俄文、繁體中文等語言
@@ -47,7 +121,7 @@
   - `qa`：比對源檔與翻譯檔的結構完整性
   - `cps-audit`：CPS（每秒字元數）可讀性審計
 
-## 📋 系統需求
+## 📋 Python 版系統需求
 
 - **Python**：3.11 或更高版本
 - **網路連接**：使用 API 模式時需要
@@ -69,7 +143,8 @@
 
 > 文件若與程式碼衝突，請以 `src/` 內實作為準。
 
-## 🚀 快速開始
+<a id="python-install"></a>
+## 🚀 Python 版快速開始
 
 ### 安裝
 
