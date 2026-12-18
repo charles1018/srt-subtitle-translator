@@ -1,76 +1,218 @@
+<div align="center">
+
+<img src="rust/gui/icons/128x128.png" width="96" alt="SRT Subtitle Translator 圖示">
+
 # SRT Subtitle Translator
 
-[![Python Version](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-957%20passed-brightgreen.svg)](tests/)
-[![Coverage](https://img.shields.io/badge/coverage-htmlcov-lightgrey.svg)](htmlcov/)
+**用 AI 把日文、英文等外語字幕，翻成自然流暢的繁體中文字幕**
 
-將日文、英文等字幕翻成繁體中文，可使用本機 llama.cpp、OpenAI 或 Google Gemini。提供 Rust 桌面版、命令列版和 [Python 原始碼安裝方式](#python-install)。
+拖進字幕 → 按下開始 → 取得排版好的繁中字幕
 
+[![最新版本](https://img.shields.io/github/v/release/charles1018/srt-subtitle-translator?label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC&color=blue)](https://github.com/charles1018/srt-subtitle-translator/releases/latest)
+[![平台](https://img.shields.io/badge/%E5%B9%B3%E5%8F%B0-Windows%20%7C%20Linux-informational)](#download)
+[![CI](https://github.com/charles1018/srt-subtitle-translator/actions/workflows/ci.yml/badge.svg)](https://github.com/charles1018/srt-subtitle-translator/actions/workflows/ci.yml)
+[![授權](https://img.shields.io/badge/%E6%8E%88%E6%AC%8A-MIT-green.svg)](LICENSE)
+
+[⬇️ 下載安裝](#download) · [🚀 快速上手](#quick-start) · [⌨️ 命令列版](#cli) · [🧰 進階功能](#features) · [❓ 常見問題](#faq) · [🧑‍💻 開發者](#developers)
+
+<br/>
+
+<img src="docs/images/gui-main.png" width="720" alt="SRT Subtitle Translator 桌面版主畫面：拖放字幕、選擇語言與翻譯服務，按下開始翻譯">
+
+</div>
+
+---
+
+## ✨ 它能做什麼？
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+<b>🖱️ 拖放即翻譯</b><br/>
+把字幕檔或整個資料夾拖進視窗，按一下就開始，可一次處理多個檔案。
+
+</td>
+<td width="50%" valign="top">
+
+<b>🤖 三種 AI 引擎任選</b><br/>
+OpenAI、Google Gemini，或在自己電腦上完全離線執行的本機模型。
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+<b>🎬 Netflix 風格排版</b><br/>
+自動修正標點，每行最多 16 字、最多 2 行，過長的句子自動斷行。
+
+</td>
+<td valign="top">
+
+<b>🔤 單語或雙語字幕</b><br/>
+可選僅顯示翻譯、雙語對照、翻譯在上、原文在上四種顯示方式。
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+<b>📚 術語表</b><br/>
+固定人名與專有名詞的譯法，整部作品翻譯前後一致。
+
+</td>
+<td valign="top">
+
+<b>💾 翻譯快取</b><br/>
+翻過的句子會記住，重新翻譯時直接沿用，省時間也省 API 費用。
+
+</td>
+</tr>
+</table>
+
+```mermaid
+flowchart LR
+    A["📄 外語字幕<br/>movie.srt"] --> B["🤖 AI 翻譯<br/>OpenAI / Gemini / 本機模型"]
+    B --> C["🎬 Netflix 風格排版<br/>標點修正・自動斷行"]
+    C --> D["✅ 繁體中文字幕<br/>movie_繁體中文.srt"]
+```
+
+---
+
+<a id="download"></a>
 <a id="release-install"></a>
-## 下載與安裝 GitHub Releases 版本
 
-**[下載最新正式版](https://github.com/charles1018/srt-subtitle-translator/releases/latest)** · [查看 0.1.3 更新內容](https://github.com/charles1018/srt-subtitle-translator/releases/tag/rust-v0.1.3)
+## ⬇️ 下載安裝
 
-第一次使用建議下載桌面版（GUI）。展開發佈頁底部的 **Assets**，依作業系統選一個檔案即可。以下以 0.1.3 為例，兩種版本都不需要安裝 Python、Rust 或 uv。
+> [!TIP]
+> **第一次使用，請下載「桌面版」**。有圖形介面、操作最直覺，不需要安裝 Python 或任何開發工具。
 
-| 系統 | 桌面版（GUI） | 命令列版（CLI） |
+前往 **[最新版下載頁](https://github.com/charles1018/srt-subtitle-translator/releases/latest)**，或直接點下表的檔名下載（以 0.1.3 版為例）：
+
+| 作業系統 | 🖥️ 桌面版（推薦） | ⌨️ 命令列版 |
 |---|---|---|
-| Windows x64 | `srt-translator-gui_0.1.3_x64-setup.exe` | `srt-translator-rs-0.1.3-x86_64-pc-windows-msvc.zip` |
-| Linux x86_64 | `srt-translator-gui_0.1.3_amd64.deb` 或 `srt-translator-gui_0.1.3_x86_64.AppImage` | `srt-translator-rs-0.1.3-x86_64-unknown-linux-gnu.tar.gz` |
+| **Windows**（64 位元） | [`srt-translator-gui_0.1.3_x64-setup.exe`](https://github.com/charles1018/srt-subtitle-translator/releases/download/rust-v0.1.3/srt-translator-gui_0.1.3_x64-setup.exe) | [`srt-translator-rs-0.1.3-x86_64-pc-windows-msvc.zip`](https://github.com/charles1018/srt-subtitle-translator/releases/download/rust-v0.1.3/srt-translator-rs-0.1.3-x86_64-pc-windows-msvc.zip) |
+| **Ubuntu 22.04 以上** / Debian 系 | [`srt-translator-gui_0.1.3_amd64.deb`](https://github.com/charles1018/srt-subtitle-translator/releases/download/rust-v0.1.3/srt-translator-gui_0.1.3_amd64.deb) | [`srt-translator-rs-0.1.3-x86_64-unknown-linux-gnu.tar.gz`](https://github.com/charles1018/srt-subtitle-translator/releases/download/rust-v0.1.3/srt-translator-rs-0.1.3-x86_64-unknown-linux-gnu.tar.gz) |
+| **其他 Linux 發行版** | [`srt-translator-gui_0.1.3_x86_64.AppImage`](https://github.com/charles1018/srt-subtitle-translator/releases/download/rust-v0.1.3/srt-translator-gui_0.1.3_x86_64.AppImage)（免安裝） | 同上 |
 
-`Source code` 是原始碼。`.sha256` 是校驗檔，若要驗證下載內容，請一併下載同名校驗檔。Windows 可在 PowerShell 用 `Get-FileHash .\檔名 -Algorithm SHA256` 比對，Linux 可在下載目錄執行 `sha256sum -c 檔名.sha256`。
+> [!NOTE]
+> 下載頁的 `Source code` 是原始碼，一般使用者不需要；`.sha256` 是校驗檔，用來確認下載的檔案完整無誤（驗證方式見[常見問題](#faq)）。
 
 ### 安裝桌面版
 
-- **Windows**：按兩下 `srt-translator-gui_0.1.3_x64-setup.exe`，依指示完成後，從開始功能表開啟 **SRT Subtitle Translator**。
-- **Ubuntu 22.04 以上**：在下載目錄開啟終端機，執行下列指令，再從應用程式選單啟動。
+**🪟 Windows**：按兩下 `setup.exe`，依畫面指示完成安裝，之後從「開始」功能表開啟 **SRT Subtitle Translator**。
 
-  ```bash
-  sudo apt install ./srt-translator-gui_0.1.3_amd64.deb
-  ```
+**🐧 Ubuntu / Debian**：在下載資料夾開啟終端機執行下列指令，再從應用程式選單啟動。
 
-- **Linux AppImage**：免安裝。在下載目錄授予執行權限後啟動。
+```bash
+sudo apt install ./srt-translator-gui_0.1.3_amd64.deb
+```
 
-  ```bash
-  chmod +x srt-translator-gui_0.1.3_x86_64.AppImage
-  ./srt-translator-gui_0.1.3_x86_64.AppImage
-  ```
+**🐧 AppImage**：不用安裝，加上執行權限後直接開啟。
 
-### 選擇翻譯服務
+```bash
+chmod +x srt-translator-gui_0.1.3_x86_64.AppImage
+./srt-translator-gui_0.1.3_x86_64.AppImage
+```
 
-| 服務 | 啟動前準備 | 0.1.3 推薦模型 |
-|---|---|---|
-| OpenAI | 設定 `OPENAI_API_KEY` | `gpt-6-luna` |
-| Google Gemini | 設定 `GOOGLE_API_KEY` 或 `GEMINI_API_KEY` | `gemini-3.5-flash-lite` |
-| 本機 llama.cpp | 依[安裝指南](docs/llamacpp-setup-guide.md)啟動 `llama-server`，預設連線到 `http://localhost:8080` | `Hy-MT2-7B-Q4_K_M` |
+---
 
-雲端服務會將字幕內容送至所選供應商，並可能產生費用。只需設定所選服務的金鑰。本機模式不需要雲端金鑰，下載檔未包含模型或伺服器。
+<a id="quick-start"></a>
 
-雲端金鑰可設為環境變數，或在下列目錄建立名為 `.env` 的純文字檔，填入例如 `OPENAI_API_KEY=你的金鑰`。請確認檔名沒有多出 `.txt`，儲存後重新啟動程式。
+## 🚀 快速上手：三步驟翻譯第一部字幕
 
-- Windows 桌面版預設使用 `%APPDATA%\srt-subtitle-translator\`，可貼到檔案總管網址列。
-- Linux 桌面版預設使用 `~/.local/share/srt-subtitle-translator/`。若設定了 `XDG_DATA_HOME`，請改用該目錄下的 `srt-subtitle-translator/`。
-- 桌面版若從已有 `config/` 的目錄啟動，會優先使用該目錄，其次才檢查執行檔旁的 `config/`。請將 `.env` 與 `config/` 並排放置。
-- CLI 讀取執行指令時所在目錄的 `.env`。請勿上傳或分享含金鑰的檔案。
+### 1️⃣ 選擇翻譯服務
 
-### 用桌面版翻譯第一個檔案
+| 服務 | 需要準備 | 費用與隱私 | 推薦模型 |
+|---|---|---|---|
+| **OpenAI** | [OpenAI API 金鑰](https://platform.openai.com/api-keys) | 💳 依 OpenAI 方案計費<br/>☁️ 字幕會傳送給 OpenAI | `gpt-6-luna` |
+| **Google Gemini** | [Google AI Studio 金鑰](https://aistudio.google.com/apikey) | 💳 依 Google 方案計費<br/>☁️ 字幕會傳送給 Google | `gemini-3.5-flash-lite` |
+| **本機模型**（llama.cpp） | 獨立顯示卡（建議 8 GB VRAM 以上）<br/>＋自行架設 `llama-server`（[架設教學](docs/llamacpp-setup-guide.md)） | 🆓 免費、可離線<br/>🔒 字幕不會離開你的電腦 | `Hy-MT2-7B-Q4_K_M` |
 
-1. 按「選擇檔案」或將 `movie.srt` 拖進視窗。
-2. 選擇來源語言和目標語言，例如英文 → 繁體中文。
-3. 在「LLM 類型」選擇已準備好的服務，確認「模型」後選擇「僅顯示翻譯」或「雙語對照」。
-4. 按「開始翻譯」。完成後查看訊息中的儲存路徑。預設會在原檔旁產生 `movie_繁體中文.srt`。
+> [!TIP]
+> **不知道選哪個？** 想馬上試用，選 OpenAI 或 Gemini；重視隱私或翻譯量很大，選本機模型。
+> 下載的程式**不含**本機模型和伺服器，使用本機模式前需要另外準備。
 
-### 使用免安裝命令列版
+### 2️⃣ 設定 API 金鑰（使用本機模型可跳過）
 
-Windows 請先完整解壓縮 ZIP，在含有 `srt-translator-rs.exe` 的資料夾開啟 PowerShell。以下範例使用 OpenAI，請把 `movie.srt` 放在同一資料夾。
+**① 找到設定資料夾**（資料夾不存在就自己建立一個）：
+
+| 你使用的版本 | 設定資料夾 |
+|---|---|
+| Windows 桌面版 | `%APPDATA%\srt-subtitle-translator\`（可直接貼到檔案總管的網址列開啟） |
+| Linux 桌面版 | `~/.local/share/srt-subtitle-translator/` |
+| 命令列版 | 執行指令時所在的資料夾 |
+
+**② 在資料夾裡新增一個名為 `.env` 的純文字檔**，寫入你選用服務的金鑰（只需要填一個）：
+
+```env
+# 使用 OpenAI
+OPENAI_API_KEY=sk-你的金鑰
+
+# 使用 Google Gemini（GOOGLE_API_KEY 或 GEMINI_API_KEY 擇一）
+GOOGLE_API_KEY=你的金鑰
+```
+
+**③ 存檔後重新啟動程式。**
+
+> [!WARNING]
+> - 檔名必須剛好是 `.env`，**不能是 `.env.txt`**。用 Windows 記事本存檔時，「存檔類型」請選「所有檔案 (\*.\*)」。
+> - `.env` 裡有你的金鑰，**請勿上傳或分享給他人**。
+
+<details>
+<summary>進階：改用環境變數，或了解設定資料夾的讀取順序</summary>
+
+<br/>
+
+- 金鑰也可以直接設成系統環境變數（`OPENAI_API_KEY`、`GOOGLE_API_KEY`、`GEMINI_API_KEY`），效果相同。
+- Linux 若設定了 `XDG_DATA_HOME`，設定資料夾會改成 `$XDG_DATA_HOME/srt-subtitle-translator/`。
+- 桌面版若從已經有 `config/` 資料夾的目錄啟動，會優先使用該目錄，其次才檢查執行檔旁的 `config/`。這時請把 `.env` 和 `config/` 放在同一層。
+
+</details>
+
+### 3️⃣ 開始翻譯
+
+1. 開啟程式，把字幕檔（或整個資料夾）**拖進視窗**，或按「**選擇檔案**」。
+2. 設定「**來源語言**」與「**目標語言**」，例如英文 → 繁體中文。
+3. 在「**LLM 類型**」選擇剛才準備好的服務，並確認「**模型**」。
+4. 在「**顯示模式**」選擇「僅顯示翻譯」或「雙語對照」。
+5. 按「**▶ 開始翻譯**」（快捷鍵 `Ctrl+Enter`）。
+
+🎉 **完成！** 翻譯好的字幕會存在原檔案旁邊，例如 `movie.srt` → `movie_繁體中文.srt`。
+
+<details>
+<summary>🎛️ 其他翻譯選項說明</summary>
+
+<br/>
+
+| 選項 | 說明 |
+|---|---|
+| 內容類型 | 依字幕類型套用專用提示詞：一般（`general`）、成人（`adult`）、動畫（`anime`）、電影（`movie`）、英語劇集（`english_drama`，保留人名並對應專業術語） |
+| 翻譯風格 | 標準（`standard`）、直譯（`literal`）、在地化（`localized`）、專業（`specialized`） |
+| 顯示模式 | 僅顯示翻譯、雙語對照、翻譯在上、原文在上 |
+| Netflix 風格 | 套用 Netflix 繁體中文字幕規範：修正標點與數字格式、每行最多 16 字、最多 2 行 |
+| 批次翻譯（合併請求） | 把多句字幕合併成一次請求，減少 API 呼叫與 token 用量；若翻譯後行數對不上，會自動退回逐句翻譯 |
+| 並行請求 | 同時送出的請求數量。本機模型建議 1–3，OpenAI 建議 3–6，Gemini 建議 3–8 |
+| 提示詞編輯 | 自訂各內容類型的翻譯提示詞，隨時可「重置為預設」 |
+
+</details>
+
+---
+
+<a id="cli"></a>
+
+## ⌨️ 命令列版（CLI）
+
+適合想批次處理、寫腳本自動化的使用者。解壓縮後即可使用，不需安裝。
+
+**🪟 Windows**：完整解壓縮 ZIP，在含有 `srt-translator-rs.exe` 的資料夾開啟 PowerShell，把字幕檔和 `.env` 放在同一個資料夾：
 
 ```powershell
 .\srt-translator-rs.exe version
 .\srt-translator-rs.exe translate .\movie.srt -s 英文 -t 繁體中文 -p openai -o .\out
 ```
 
-Linux 請在下載目錄解壓縮，進入執行檔所在目錄後放入字幕和所需的 `.env`。
+**🐧 Linux**：
 
 ```bash
 tar -xzf srt-translator-rs-0.1.3-x86_64-unknown-linux-gnu.tar.gz
@@ -79,458 +221,326 @@ cd srt-translator-rs-0.1.3-x86_64-unknown-linux-gnu
 ./srt-translator-rs translate movie.srt -s 英文 -t 繁體中文 -p openai -o ./out
 ```
 
-翻譯結果在 `out/`，目錄不存在時會自動建立。使用 Google 時將 `-p openai` 改為 `-p google`，使用本機模型則改為 `-p llamacpp -m Hy-MT2-7B-Q4_K_M`。可用 `translate --help` 查看其他選項。
+翻譯結果會存到 `out/` 資料夾（不存在時會自動建立）。
 
-## ✨ Python 版功能特點
+### 常用參數
 
-### 核心功能
-- 🌍 **多語言支援**：支援日文、英文、韓文、法文、德文、西班牙文、俄文、繁體中文等語言
-- 🤖 **多引擎支援**：
-  - 實際翻譯 runtime：llama.cpp、OpenAI、Google
-  - CLI provider 參數：llama.cpp、OpenAI、Google
-  - GUI provider 下拉 / 模型發現：llama.cpp、OpenAI、Google
-- 📝 **多格式支援**：SRT、VTT、ASS/SSA 字幕格式
+| 參數 | 說明 | 範例 |
+|---|---|---|
+| `-s` / `-t` | 來源語言 / 目標語言 | `-s 日文 -t 繁體中文` |
+| `-p` | 翻譯服務：`openai`、`google`、`llamacpp`（預設） | `-p google` |
+| `-m` | 指定模型，省略時使用推薦模型 | `-m Hy-MT2-7B-Q4_K_M` |
+| `-o` | 輸出資料夾，預設與原檔相同 | `-o ./out` |
+| `-d` | 顯示模式 | `-d 雙語對照` |
+| `-g` | 套用術語表（可指定多個） | `-g anime` |
+| `--content-type` | 內容類型 | `--content-type anime` |
+| `--structure-text` | 批次翻譯（合併請求） | |
 
-### 進階功能
-- 🖥️ **CLI 命令列模式**：支援命令列翻譯、批次處理、術語表管理、提示詞管理
-- 📚 **術語表管理**：確保專有名詞翻譯一致性（支援建立、啟用/停用、JSON/CSV/TXT 匯入匯出）
-- ⚡ **批量處理**：同時處理多個字幕檔案
-- 🔄 **並發翻譯**：可調整並發數，優化翻譯效率；llama.cpp 會依 `llama-server --parallel` 實際 slots 自動收斂，Qwen3.5 家族模型則會依模型特性自動降至安全並發數
-- 🆕 **結構-文本分離批次翻譯**：將字幕結構（timestamp/index）與文本分離，多句合併單一 API 請求翻譯後重組（1:1 行數驗證 + 自動退回逐句），大幅降低 token 消耗並消除 LLM 損壞結構的風險；CLI 用 `--structure-text`，GUI 勾選「批次翻譯」
-- 💾 **翻譯快取**：自動快取翻譯結果，減少重複 API 呼叫
-  - 🆕 **GUI 快取管理**：完整的快取管理界面，支援查看統計資訊和一鍵清除快取
-- 🎨 **多種顯示模式**：
-  - GUI：僅顯示翻譯、雙語對照、翻譯在上、原文在上
-  - CLI：僅顯示翻譯、雙語對照、翻譯在上、原文在上（相容舊別名 `僅譯文`）
-- 🎬 **Netflix 繁體中文字幕風格**：
-  - 自動套用 Netflix 繁體中文字幕規範
-  - 智慧修正標點符號、引號、數字格式
-  - 檢查字符限制（每行最多 16 字符，最多 2 行）
-  - 🆕 **智慧自動斷行**：過長字幕自動在標點符號、連接詞或空格處斷行
-  - 提供詳細的格式警告和修正統計
-  - 可透過 GUI 或 CLI `--netflix-style` / `--no-netflix-style` 啟用或停用
-- 🎯 **自訂提示詞**：支援五種內容類型（一般、成人、動畫、電影、英語劇集）和四種翻譯風格
-  - GUI 提示詞編輯器與 CLI `prompt show/set/reset/export/import`
-  - 🆕 **英語劇集模式**：專為英語影視作品優化，包含人名保留規則和專業術語映射
-- 🖱️ **拖放操作**：支援拖放檔案到介面
-- 🔧 **智慧衝突處理**：自動處理檔案名稱衝突（覆蓋/重新命名/跳過）
-- 🔍 **自動編碼偵測**：自動偵測字幕檔案編碼
-- 🆕 **SRT 工具箱**：
-  - `extract`：將 SRT 拆分為結構檔 + 純文字檔
-  - `assemble`：將翻譯後的文字與結構重組為 SRT
-  - `qa`：比對源檔與翻譯檔的結構完整性
-  - `cps-audit`：CPS（每秒字元數）可讀性審計
+> [!TIP]
+> - 輸入可以是**整個資料夾**，會一併翻譯裡面所有字幕檔。
+> - 使用本機模型時請明確指定模型：`-p llamacpp -m Hy-MT2-7B-Q4_K_M`。
+> - 執行 `translate --help` 可查看所有參數。
 
-## 📋 Python 版系統需求
+---
 
-- **Python**：3.11 或更高版本
-- **網路連接**：使用 API 模式時需要
-- **API 金鑰**（依使用模式）：
-  - OpenAI：在 `.env` 或環境變數中設定 `OPENAI_API_KEY`，預設推薦 `gpt-6-luna`
-  - Google Gemini：在 `.env` 或環境變數中設定 `GOOGLE_API_KEY` / `GEMINI_API_KEY`，使用 `v1`，預設推薦 `gemini-3.5-flash-lite`
-  - llama.cpp 模式：需要下載 [llama.cpp](https://github.com/ggml-org/llama.cpp) 並啟動 `llama-server`
+<a id="features"></a>
 
-## 🔎 目前 Provider 現況
+## 🧰 進階功能
 
-| 層級 | 目前狀態 |
-|------|----------|
-| 實際翻譯 runtime | `llamacpp`、`openai`、`google` |
-| CLI `translate` / `models` / `prompt` 參數 | `llamacpp`、`openai`、`google` |
-| GUI provider 下拉 | `llamacpp`、`openai`、`google` |
-| 模型 metadata / 可用模型發現 | `llamacpp`、`openai`、`google` |
-| `ConfigManager` 對 `user.llm_type` 驗證 | `llamacpp`、`openai`、`google` |
-| 取消支援 | `anthropic`、`openrouter` |
+以下功能可在命令列版（`srt-translator-rs`）與 Python 版（`srt-translator`）使用，範例以命令列版為準。
 
-> 文件若與程式碼衝突，請以 `src/` 內實作為準。
+<details>
+<summary><b>📚 術語表</b>：固定人名與專有名詞的譯法</summary>
+
+<br/>
+
+```bash
+# 建立術語表並新增詞條
+srt-translator-rs glossary create anime -s 日文 -t 繁體中文
+srt-translator-rs glossary add anime "進撃の巨人" "進擊的巨人"
+
+# 翻譯時套用
+srt-translator-rs translate video.srt -s 日文 -t 繁體中文 -g anime
+```
+
+另支援 `list`、`show`、`remove`、`delete`，以及 JSON / CSV / TXT 格式的 `import` / `export`。
+
+</details>
+
+<details>
+<summary><b>🧪 SRT 工具箱</b>：拆分、重組與品質檢查</summary>
+
+<br/>
+
+| 指令 | 用途 |
+|---|---|
+| `extract video.srt` | 把字幕拆成「結構檔（編號、時間軸）」與「純文字檔」 |
+| `assemble video` | 把翻譯後的純文字與結構檔重新組回 SRT |
+| `qa source.srt translated.srt` | 比對原檔與譯檔的結構是否一致 |
+| `cps-audit translated.srt` | 檢查每秒字數（CPS），找出讀不完的字幕 |
+
+`qa` 與 `cps-audit` 發現問題時會回傳非 0 結束碼，方便接進腳本或 CI 自動檢查。
+
+</details>
+
+<details>
+<summary><b>✍️ 提示詞管理</b>：自訂翻譯指示</summary>
+
+<br/>
+
+```bash
+srt-translator-rs prompt show -p google --content-type anime
+srt-translator-rs prompt export --content-type anime -o ./anime-prompts.json
+```
+
+另有 `set`、`reset`、`import`。桌面版可直接在「提示詞編輯」視窗修改。
+
+</details>
+
+<details>
+<summary><b>💾 快取與模型</b>：查看快取統計、列出可用模型</summary>
+
+<br/>
+
+```bash
+srt-translator-rs cache --stats      # 快取統計（另有 --clear、--optimize、--export、--import）
+srt-translator-rs models -p google   # 列出可用模型
+```
+
+翻譯快取存在本機 SQLite 資料庫，預設保留 30 天；不同模型、語言與風格的結果會分開記錄。翻譯時加上 `--no-cache` 可略過快取。
+
+</details>
+
+更完整的操作說明請看 📖 [使用者指南](docs/USER_GUIDE.md)。
+
+---
+
+<a id="faq"></a>
+
+## ❓ 常見問題
+
+<details>
+<summary><b>翻譯好的字幕存在哪裡？</b></summary>
+
+<br/>
+
+預設存在原字幕旁邊，檔名會加上目標語言，例如 `movie.srt` → `movie_繁體中文.srt`。翻譯完成時，程式訊息也會顯示完整的儲存路徑。命令列版可用 `-o` 指定其他資料夾。
+
+</details>
+
+<details>
+<summary><b>已經設定金鑰，程式還是說找不到？</b></summary>
+
+<br/>
+
+請依序檢查：
+
+1. 檔名是否真的是 `.env`，而不是 `.env.txt`（Windows 可在檔案總管開啟「副檔名」顯示來確認）。
+2. `.env` 是否放在正確的[設定資料夾](#quick-start)。
+3. 變數名稱是否拼對：`OPENAI_API_KEY`、`GOOGLE_API_KEY` 或 `GEMINI_API_KEY`。
+4. 存檔後是否已**重新啟動**程式。
+
+</details>
+
+<details>
+<summary><b>Windows 跳出「Windows 已保護您的電腦」？</b></summary>
+
+<br/>
+
+安裝程式目前沒有數位簽章，Windows SmartScreen 可能會攔下。確認檔案是從本專案的 [Releases 頁面](https://github.com/charles1018/srt-subtitle-translator/releases)下載後，點「**其他資訊**」→「**仍要執行**」即可。若想再確認檔案完整性，可參考下一題比對 SHA256。
+
+</details>
+
+<details>
+<summary><b>如何驗證下載的檔案（SHA256）？</b></summary>
+
+<br/>
+
+把檔案和同名的 `.sha256` 校驗檔下載到同一個資料夾：
+
+- **Windows**（PowerShell）：執行 `Get-FileHash .\檔名 -Algorithm SHA256`，比對輸出值和 `.sha256` 檔裡的內容是否相同。
+- **Linux**：執行 `sha256sum -c 檔名.sha256`，顯示 `OK` 即代表檔案完整。
+
+</details>
+
+<details>
+<summary><b>使用雲端服務要花多少錢？</b></summary>
+
+<br/>
+
+依 OpenAI / Google 的官方計價與字幕長度而定。想省錢可以：保持翻譯快取開啟（重翻同一句不再計費）、勾選「批次翻譯（合併請求）」減少請求次數，或改用免費的本機模型。
+
+</details>
+
+<details>
+<summary><b>本機模型需要什麼樣的電腦？</b></summary>
+
+<br/>
+
+推薦模型 `Hy-MT2-7B-Q4_K_M` 檔案約 4.6 GB，建議使用 8 GB VRAM 以上的獨立顯示卡，可將模型完整載入顯示卡記憶體，速度最快。模型下載與 `llama-server` 啟動方式請看 [llama.cpp 設定指南](docs/llamacpp-setup-guide.md)。
+
+</details>
+
+<details>
+<summary><b>支援哪些字幕格式？</b></summary>
+
+<br/>
+
+以 **SRT** 為主。`.vtt`、`.ass`、`.ssa` 也能讀取，但目前一律以 SRT 解析器處理，只有符合 SRT 區塊結構的內容會被翻譯，建議先轉成 SRT 再翻譯。
+
+</details>
+
+<details>
+<summary><b>有 macOS 版嗎？</b></summary>
+
+<br/>
+
+目前 Releases 只提供 Windows 與 Linux 版本。macOS 使用者可以改用 [Python 原始碼版](#python-install)。
+
+</details>
+
+<details>
+<summary><b>人名翻譯前後不一致怎麼辦？</b></summary>
+
+<br/>
+
+建立[術語表](#features)，把人名和專有名詞的固定譯法加進去，翻譯時用 `-g 術語表名稱` 套用。另外，選對「內容類型」（例如動畫、英語劇集）也有助於人名與術語的處理。
+
+</details>
+
+找不到答案？歡迎到 [Issues](https://github.com/charles1018/srt-subtitle-translator/issues) 搜尋或[提出新問題](https://github.com/charles1018/srt-subtitle-translator/issues/new)。
+
+---
 
 <a id="python-install"></a>
-## 🚀 Python 版快速開始
 
-### 安裝
+## 🐍 Python 原始碼版
 
-#### 方法 1：使用 uv（推薦）
+> [!NOTE]
+> 一般使用者建議直接下載上方的[桌面版](#download)。Python 版適合 macOS 使用者，或想修改、參與開發的人。
+
+**需求**：Python 3.11 以上、Git，建議搭配 [uv](https://docs.astral.sh/uv/)。
 
 ```bash
-# 克隆儲存庫
+# 1. 下載原始碼
 git clone https://github.com/charles1018/srt-subtitle-translator.git
 cd srt-subtitle-translator
 
-# 使用 uv 安裝依賴
-uv sync --all-extras --dev
+# 2. 安裝（擇一）
+uv sync --all-extras --dev                              # 推薦：uv
+python -m venv .venv && source .venv/bin/activate && pip install -e .   # 或：pip
 
-# 執行程式
-uv run srt-translator
+# 3. 設定金鑰（使用本機模型可跳過）
+cp .env.example .env     # 再用文字編輯器填入金鑰
+
+# 4. 啟動圖形介面
+uv run srt-translator    # 用 pip 安裝的話，直接執行 srt-translator
 ```
 
-#### 方法 2：使用 pip
+命令列用法與上方[命令列版](#cli)相同，只要把 `srt-translator-rs` 換成 `srt-translator`，例如：
 
 ```bash
-# 克隆儲存庫
-git clone https://github.com/charles1018/srt-subtitle-translator.git
-cd srt-subtitle-translator
-
-# 安裝依賴
-pip install -r requirements.txt
-
-# 執行程式
-python -m srt_translator
+uv run srt-translator translate video.srt -s 日文 -t 繁體中文 -p google --content-type anime
 ```
 
-> `requirements.txt` 目前收斂為 runtime 依賴清單。若要參與開發、執行完整測試或使用 Ruff / Mypy，請改用 `uv sync --all-extras --dev`。
+<details>
+<summary>疑難排解：<code>ModuleNotFoundError: No module named 'srt_translator'</code></summary>
 
-### API 金鑰設定
+<br/>
 
-#### 方法 1：.env 檔案（推薦）
-
-複製範本並填入您的 API 金鑰：
-
-```bash
-cp .env.example .env
-```
-
-編輯 `.env` 檔案：
-```env
-# OpenAI API
-OPENAI_API_KEY=your-openai-api-key
-
-# Google Gemini API（二擇一）
-GOOGLE_API_KEY=your-google-api-key
-# 或
-GEMINI_API_KEY=your-google-api-key
-```
-
-#### 方法 2：直接環境變數
-
-```bash
-# Linux/macOS
-export OPENAI_API_KEY="your-openai-api-key"
-export GOOGLE_API_KEY="your-google-api-key"
-
-# Windows PowerShell
-$env:OPENAI_API_KEY="your-openai-api-key"
-$env:GOOGLE_API_KEY="your-google-api-key"
-```
-
-> **安全提示**：`.env` 檔案已加入 `.gitignore`，不會被提交到版本控制。
->
-> **補充**：程式碼目前以 `OPENAI_API_KEY`、`GOOGLE_API_KEY`、`GEMINI_API_KEY` 為唯一支援的金鑰載入方式。若你偏好 shell exports，也屬於相同的環境變數路徑。端到端翻譯 runtime 為 `llamacpp` / `openai` / `google`。
-
-#### llama.cpp（本地模型，直接推理）
-需要預先啟動 `llama-server`：
-
-```bash
-# 啟動 llama-server（詳細設定請參考 docs/llamacpp-setup-guide.md）
-llama-server -m ~/dev/model/your-model.gguf --port 8080 --jinja -c 2048 --parallel 1 --cache-ram 4096
-```
-
-如果你使用：
-
-- `Hy-MT2-7B`：建議作為目前 llama.cpp 本地翻譯主力，並在 CLI 顯式指定 `-m Hy-MT2-7B-Q4_K_M`
-- `Qwen3.5`：建議再加上 `--reasoning-format deepseek`
-- `Gemma 4`：建議改用 `--reasoning off --reasoning-format none`
-
-詳細安裝與設定說明請參閱 [docs/llamacpp-setup-guide.md](docs/llamacpp-setup-guide.md)。
-
-### 基本使用
-
-#### GUI 模式
-
-1. 啟動應用程式：
-   ```bash
-   uv run srt-translator
-   ```
-
-2. 在圖形介面中：
-   - 選擇字幕檔案（可拖放）
-   - 設定源語言和目標語言
-   - 選擇 AI 引擎和模型
-   - 調整並發數和顯示模式（目前本地推薦模型為 Hy-MT2-7B；若使用 llama.cpp Qwen3.5，程式會自動限制並發為 1，其他 llama.cpp 模型則會受 server slots 限制）
-   - 點擊「開始翻譯」
-
-3. 翻譯完成後，檔案會自動儲存在原檔案目錄
-
-#### CLI 模式
-
-```bash
-# 翻譯單一檔案
-srt-translator translate video.srt -s 日文 -t 繁體中文
-
-# 使用結構-文本分離模式翻譯（實驗性）
-srt-translator translate video.srt -s 英文 -t 繁體中文 --structure-text
-
-# 批次翻譯資料夾
-srt-translator translate ./subtitles/ -s 英文 -t 繁體中文 -g anime
-
-# 使用 Google 與 GUI 對齊的翻譯設定
-srt-translator translate video.srt -s 日文 -t 繁體中文 -p google --content-type anime --style localized --netflix-style
-
-# 調整顯示模式、輸出目錄與快取
-srt-translator translate video.srt -s 英文 -t 繁體中文 --display-mode 翻譯在上 --output-dir ./out --no-cache
-
-# SRT 工具箱
-srt-translator extract video.srt
-srt-translator assemble video
-srt-translator qa source.srt translated.srt
-srt-translator cps-audit translated.srt
-
-# 術語表管理
-srt-translator glossary create anime -s 日文 -t 繁體中文
-srt-translator glossary add anime "進撃の巨人" "進擊的巨人"
-
-# 提示詞管理
-srt-translator prompt show -p google --content-type anime
-srt-translator prompt export --content-type anime -o ./anime-prompts.json
-
-# 查看可用模型
-srt-translator models -p llamacpp
-srt-translator models -p google
-
-# 快取管理
-srt-translator cache --stats
-```
-
-> `translate` 目前可直接使用 `llamacpp`、`openai`、`google`。
-> `qa` 結構驗證通過時回傳 `0`；有錯誤時回傳非 `0`。`cps-audit` 則會在偵測到可讀性問題時回傳非 `0`，方便接到 shell script 或 CI。
-
-## 🧯 疑難排解
-
-### `ModuleNotFoundError: No module named 'srt_translator'`
-
-如果執行 GUI 或 CLI 時出現下列錯誤：
-
-```text
-Traceback (most recent call last):
-  File ".../.venv/bin/srt-translator", line 4, in <module>
-    from srt_translator.__main__ import main
-ModuleNotFoundError: No module named 'srt_translator'
-```
-
-通常代表 `.venv` 內的本專案 editable 安裝狀態損壞，或 `src/` 沒有被正確加入 Python import path。先在專案根目錄執行：
-
-```bash
-uv run python -c "import importlib.util; print(importlib.util.find_spec('srt_translator'))"
-```
-
-如果輸出是 `None`，請強制重裝本專案套件：
+這通常代表 `.venv` 內本專案的 editable 安裝狀態損壞。請在專案根目錄強制重裝：
 
 ```bash
 uv sync --all-extras --dev --reinstall-package srt-subtitle-translator
 ```
 
-重裝後再確認：
+重裝後確認：
 
 ```bash
-uv run python -c "import srt_translator; print(srt_translator.__file__)"
-uv run srt-translator --help
+uv run python -c "import srt_translator; print(srt_translator.__file__)"   # 應指向 src/srt_translator/__init__.py
+uv run srt-translator --help                                              # 應顯示 CLI 說明
 ```
 
-正常情況下，第一個命令應該指向 `src/srt_translator/__init__.py`，第二個命令會顯示 CLI help。若要驗證 GUI 啟動路徑，可執行 `uv run srt-translator`；GUI 進入主迴圈後終端機不會立即返回是正常行為。
+請避免手動修改 `.venv` 裡的 `.pth` 或 metadata 檔案；若重裝後仍失敗，刪除 `.venv` 後重新執行 `uv sync`。
 
-請避免手動修改 `.venv` 裡的 `.pth` 或 metadata 檔案；下次 `uv sync` 或重建環境時可能再次被覆蓋。若重裝後仍失敗，再刪除並重建 `.venv`。
-
-## 📚 文檔
-
-- [使用者指南](docs/USER_GUIDE.md) - 詳細使用說明
-- [API 文檔](docs/API.md) - 開發者 API 參考
-- [開發者指南](docs/DEVELOPMENT.md) - 開發環境設定與貢獻指南
-- [llama.cpp 設定指南](docs/llamacpp-setup-guide.md) - llama.cpp 本地模型設定
-- [WhisperJAV 設定指南](docs/whisperjav-setup-guide.md) - 日文成人字幕（JAV）上游轉錄工具（anime-whisper + Qwen3-ASR Ensemble）
-- [變更日誌](CHANGELOG.md) - 版本更新記錄
-- [貢獻指南](CONTRIBUTING.md) - 如何為專案做出貢獻
-
-## 🏗️ 專案架構
-
-```
-src/srt_translator/
-├── core/              # 核心模組
-│   ├── config.py      # 配置管理器
-│   ├── cache.py       # 翻譯快取管理
-│   ├── glossary.py    # 術語表管理 (1.1.0 新增)
-│   ├── models.py      # AI 模型管理
-│   └── prompt.py      # 提示詞管理
-├── translation/       # 翻譯服務
-│   ├── client.py      # API 客戶端
-│   └── manager.py     # 翻譯流程管理
-├── file_handling/     # 檔案處理
-│   └── handler.py     # 字幕檔案處理
-├── tools/             # SRT 工具箱 (NEW)
-│   └── srt_tools.py   # extract/assemble/qa/cps-audit
-├── gui/               # GUI 組件
-│   └── components.py  # 圖形介面組件
-├── services/          # 服務層
-│   └── factory.py     # 服務工廠模式
-├── utils/             # 工具模組
-│   ├── errors.py      # 錯誤定義
-│   ├── helpers.py     # 輔助函數
-│   └── logging_config.py
-├── cli.py             # CLI 命令列介面 (1.1.0 新增)
-└── __main__.py        # 主程式入口
-```
-
-### 核心模組說明
-
-| 模組 | 說明 |
-|------|------|
-| **ConfigManager** | 統一管理應用程式配置，支援多種配置類型 |
-| **CacheManager** | 管理翻譯快取，使用 SQLite 儲存翻譯記憶 |
-| **GlossaryManager** | 管理術語表，確保專有名詞翻譯一致性 (1.1.0 新增) |
-| **ModelManager** | 管理 AI 模型清單，提供模型推薦功能 |
-| **PromptManager** | 管理翻譯提示詞，支援多種內容類型和風格 |
-| **TranslationClient** | 封裝 API 呼叫，支援多種 AI 引擎 |
-| **FileHandler** | 處理字幕檔案的讀取、解析和儲存 |
-| **SRT Tools** | 結構-文本分離工具箱：extract/assemble/qa/cps-audit |
-| **ServiceFactory** | 服務工廠，統一管理所有服務實例 |
-
-## 🛠️ 開發
-
-### 執行測試
-
-```bash
-# 執行所有測試
-uv run pytest -v
-
-# 執行單元測試
-uv run pytest tests/unit -v
-
-# 執行 E2E 測試
-uv run pytest tests/e2e -v
-
-# 生成覆蓋率報告
-uv run pytest --cov=src/srt_translator --cov-report=html
-```
-
-### 程式碼品質檢查
-
-```bash
-# 使用 Ruff 檢查程式碼
-uv run ruff check
-
-# 自動修復問題
-uv run ruff check --fix
-
-# 型別檢查（可選）
-uv run mypy src/srt_translator
-```
-
-## 📊 測試狀態
-
-本專案擁有完整的測試體系。以目前非 GUI 基線為準：
-
-- **非 GUI 基線**：957 passed / 0 skipped / 0 warnings
-- **測試類型**：unit / integration / e2e / gui marker
-- **覆蓋率報告**：`pytest` 預設會產生 `htmlcov/`
-
-## ⚙️ 配置
-
-所有配置檔案位於 `config/` 目錄：
-
-| 檔案 | 說明 |
-|------|------|
-| `app_config.json` | 應用程式通用設定 |
-| `user_settings.json` | 使用者偏好設定 |
-| `prompt_config.json` | 翻譯提示詞設定 |
-| `model_config.json` | 模型相關設定 |
-| `file_handler_config.json` | 檔案處理設定 |
-| `cache_config.json` | 快取系統設定 |
-
-## 🎯 效能優化建議
-
-### 🆕 動態並發控制（自適應）
-
-本工具現已支援**自適應並發控制**，根據 API 回應時間自動調整並發數（範圍 2-10）：
-
-- **API 回應快**（< 0.5 秒）：自動增加並發數，提升翻譯速度
-- **API 回應慢**（> 1.5 秒）：自動降低並發數，避免過載
-- **平滑調整**：使用指數移動平均（EMA）避免頻繁波動
-- **預期效果**：平均翻譯時間減少 25%（4 分鐘 → 3 分鐘）
-
-> **llama.cpp / Qwen3.5 例外：** 由於目前 llama.cpp 對 Qwen3.5 仍存在已知並行限制，程式在偵測到 Qwen3.5 家族模型時，會自動將批次翻譯並發數限制為 `1`，以優先確保穩定性。
-
-### 並發數設定（手動模式）
-
-如需手動控制，可根據不同 AI 引擎調整並發數：
-
-- **llama.cpp**：一般建議 1-3；Qwen3.5 建議 1，且目前程式會自動限制
-- **OpenAI**：3-6（避免觸發速率限制）
-- **Google**：3-8（目前走 GUI / runtime 路徑）
-
-### 🆕 快取系統優化
-
-**智慧快取清理機制**：
-
-- ✅ **觸發閾值**：記憶體使用達 120% 才清理（`CLEANUP_TRIGGER_RATIO = 1.2`）
-- ✅ **保留比例**：清理時保留 70% 快取（`CLEANUP_KEEP_RATIO = 0.7`）
-- ✅ **預期效果**：快取清理次數減少 88%（82 次 → 5-10 次）
-- ✅ **連線管理**：自訂 SQLite context manager 確保連線正確關閉
-- 快取自動儲存翻譯結果
-- 相同文本和上下文會直接從快取讀取
-- 不同模型的翻譯結果分別快取
-- 預設快取有效期：30 天
-
-### 🆕 智慧自動斷行
-
-**Netflix 風格後處理器整合**：
-
-- ✅ **智慧分割**：過長字幕自動在標點符號（逗號、頓號）後斷行
-- ✅ **優先位置**：連接詞（和、與、或、但）前後、空格處
-- ✅ **自動修正**：確保每行不超過字符限制（預設 16 字符）
-- ✅ **預期效果**：過長字幕警告減少 77%（133/200 → <30/200）
-
-## 🤝 貢獻
-
-歡迎貢獻！請參閱 [貢獻指南](CONTRIBUTING.md) 了解詳細資訊。
-
-### 快速貢獻步驟
-
-1. Fork 本儲存庫
-2. 建立功能分支 (`git checkout -b feature/amazing-feature`)
-3. 提交變更 (`git commit -m 'Add some amazing feature'`)
-4. 推送到分支 (`git push origin feature/amazing-feature`)
-5. 開啟 Pull Request
-
-## 📝 授權條款
-
-本專案採用 MIT 授權條款 - 詳見 [LICENSE](LICENSE) 檔案。
-
-## 🙏 致謝
-
-- [pysrt](https://github.com/byroot/pysrt) - SRT 字幕解析
-- [OpenAI](https://openai.com/) - GPT 系列模型
-- [Google](https://ai.google.dev/) - Gemini 系列模型
-- [llama.cpp](https://llamacpp.ai/) - 本地 LLM 運行平台
-- [llama.cpp](https://github.com/ggml-org/llama.cpp) - 高效本地 LLM 推理引擎
-
-## 📮 問題反饋
-
-如果您遇到任何問題或有改進建議，請：
-
-1. 查看 [FAQ](docs/USER_GUIDE.md#faq)
-2. 搜尋 [已知問題](https://github.com/charles1018/srt-subtitle-translator/issues)
-3. 建立新的 [Issue](https://github.com/charles1018/srt-subtitle-translator/issues/new)
-
-## 🗺️ 後續方向
-
-> 以下為產品 backlog / 長期探索方向，不代表已排入近期版本承諾。實際優先順序以 `src/` 現況、Issue 與維護成本為準。
-
-- 支援更多字幕格式
-- 語音識別工作流
-- 批量時間軸調整
-- 更完整的使用者字典 / 術語表工作流（例如更細緻的 UI 與整理流程）
-- Web 介面版本
-- 更多主題和自訂選項
-- 多人協作翻譯
-
-已落地的相關能力：
-- 翻譯品質評估（QA 結構比對 + CPS 可讀性審計）
-
-## 📊 專案統計
-
-- **開發開始**：2023
-- **當前版本**：1.3.0
-- **Python 需求**：3.11+
-- **第一級翻譯 runtime**：llama.cpp / OpenAI / Google
-- **已取消納入目前支援範圍**：Anthropic / OpenRouter
+</details>
 
 ---
 
-**Made with ❤️ by charles1018**
+<a id="developers"></a>
+
+## 🧑‍💻 開發者專區
+
+Releases 提供的桌面版與命令列版由 [`rust/`](rust/) 的 Rust 實作建置（CLI＋Tauri v2 GUI）；Python 實作（[`src/`](src/)）是行為規格的來源，行為變更需兩邊同步。Rust 版的建置與驗證方式見 [`rust/PORTING_PLAN.md`](rust/PORTING_PLAN.md)。
+
+```bash
+uv run pytest -v                                        # 執行全部測試
+uv run pytest --cov=src/srt_translator --cov-report=html   # 產生覆蓋率報告
+uv run ruff check                                       # 程式碼檢查（加 --fix 自動修正）
+uv run mypy src/srt_translator                          # 型別檢查
+```
+
+<details>
+<summary>📁 Python 專案結構</summary>
+
+<br/>
+
+```text
+src/srt_translator/
+├── core/              # 核心：設定、快取、術語表、模型、提示詞
+├── translation/       # 翻譯 API 客戶端
+├── services/          # 服務工廠與批次翻譯流程
+├── file_handling/     # 字幕檔讀取、解析與儲存
+├── tools/             # SRT 工具箱：extract / assemble / qa / cps-audit
+├── gui/               # 圖形介面
+├── utils/             # 錯誤處理、Netflix 風格後處理、日誌
+├── cli.py             # 命令列介面
+└── __main__.py        # 程式進入點
+```
+
+</details>
+
+<details>
+<summary>⚙️ 設定檔（<code>config/</code>）</summary>
+
+<br/>
+
+| 檔案 | 說明 |
+|---|---|
+| `user_settings.json` | 使用者偏好（翻譯服務、模型、並行數等） |
+| `model_config.json` | 服務網址、模型別名、速率限制 |
+| `prompt_config.json` | 翻譯提示詞 |
+| `cache_config.json` | 快取設定 |
+| `file_handler_config.json` | 檔案處理（輸出衝突時覆寫／重新命名／略過） |
+| `app_config.json` | 應用程式通用設定 |
+
+</details>
+
+### 📚 文件索引
+
+| 文件 | 內容 |
+|---|---|
+| [使用者指南](docs/USER_GUIDE.md) | 完整操作說明與 FAQ |
+| [llama.cpp 設定指南](docs/llamacpp-setup-guide.md) | 本機模型下載與 `llama-server` 架設 |
+| [英語劇集翻譯指南](docs/ENGLISH_DRAMA_GUIDE.md) | `english_drama` 內容類型的使用方式 |
+| [WhisperJAV 設定指南](docs/whisperjav-setup-guide.md) | 日文影片轉字幕的上游語音辨識工具 |
+| [開發者指南](docs/DEVELOPMENT.md) · [API 文件](docs/API.md) · [測試說明](docs/TESTING.md) | 開發環境、程式介面與測試 |
+| [變更日誌](CHANGELOG.md) · [貢獻指南](CONTRIBUTING.md) | 版本紀錄與參與方式 |
+
+---
+
+## 📄 授權與致謝
+
+本專案採用 [MIT 授權](LICENSE)。感謝以下專案與服務：
+
+[pysrt](https://github.com/byroot/pysrt) · [llama.cpp](https://github.com/ggml-org/llama.cpp) · [Tauri](https://tauri.app/) · [OpenCC](https://github.com/BYVoid/OpenCC) · [Hy-MT2](https://huggingface.co/tencent/Hy-MT2-7B-GGUF) · [OpenAI](https://openai.com/) · [Google Gemini](https://ai.google.dev/)
+
+<div align="center">
+
+<br/>
+
+**Made with ❤️ by [charles1018](https://github.com/charles1018)**
+
+如果這個工具對你有幫助，歡迎給個 ⭐ Star！
+
+</div>
