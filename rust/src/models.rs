@@ -1,6 +1,6 @@
 //! 模型選擇與列表（對等 Python `core/models.py` 中 CLI 會用到的部分）。
 //!
-//! 與 Python 的差異：Google 模型列表在有金鑰時直接回傳靜態清單，不額外送一次 generate_content 驗證金鑰。
+//! Google 模型列表與 Python 版相同，不額外送出生成請求。
 
 use std::path::Path;
 use std::time::Duration;
@@ -27,21 +27,44 @@ pub fn load_api_key(provider: &str) -> Option<String> {
 pub fn recommended_model(provider: &str) -> &'static str {
     match provider {
         "openai" => "gpt-6-luna",
-        "google" => "gemini-3-pro",
+        "google" => GOOGLE_MODELS[0],
         _ => "Hy-MT2-7B-Q4_K_M",
     }
 }
 
 const OPENAI_PRIORITY: [&str; 4] = ["gpt-6-luna", "gpt-4.1-mini", "gpt-4.1", "gpt-4o"];
 
-const GOOGLE_MODELS: [&str; 6] = [
-    "gemini-3-pro",
-    "gemini-3-flash",
-    "gemini-2.5-pro",
-    "gemini-2.5-flash",
-    "gemini-2.5-flash-lite",
-    "gemini-2.0-flash",
-];
+const GOOGLE_MODELS: [&str; 3] = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.1-flash-lite"];
+
+fn google_version(value: &str) -> Result<&'static str, &'static str> {
+    match value {
+        "" | "v1" => Ok("v1"),
+        "beta" | "v1beta" => Ok("v1beta"),
+        "v1alpha" => Ok("v1alpha"),
+        _ => Err("GOOGLE_GENAI_API_VERSION 僅支援 v1、beta、v1beta、v1alpha"),
+    }
+}
+
+pub(crate) fn google_url(base: &str, model: &str) -> Result<String, &'static str> {
+    let version = google_version(&std::env::var("GOOGLE_GENAI_API_VERSION").unwrap_or_default())?;
+    Ok(format!("{}/{version}/models/{model}:generateContent", base.trim_end_matches('/')))
+}
+
+/// 依字幕行數設定輸出上限，並為推理保留空間。
+pub fn google_translation_config(model: &str, lines: i64) -> Value {
+    google_config(model, (256 + lines.clamp(1, 30) * 80).max(512))
+}
+
+fn google_config(model: &str, limit: i64) -> Value {
+    let mut cfg = serde_json::json!({"maxOutputTokens": limit});
+    let level = match model {
+        "gemini-3.5-flash-lite" | "gemini-3.1-flash-lite" => "MINIMAL",
+        "gemini-3.8-flash" => "LOW",
+        _ => return cfg,
+    };
+    cfg["thinkingConfig"] = serde_json::json!({"thinkingLevel": level});
+    cfg
+}
 
 /// 僅列出帳號回傳的文字模型，排除舊模型和日期快照。
 pub fn filter_openai_models(ids: &[String]) -> Vec<String> {
@@ -222,14 +245,13 @@ pub async fn test_model_connection_at(
         }
         "google" => {
             let Some(key) = api_key.filter(|k| !k.is_empty()) else { return (false, "未提供 API 金鑰".into()) };
-            let body = serde_json::json!({"contents": [{"role": "user", "parts": [{"text": "Hello"}]}]});
-            let sent = http
-                .post(format!("{}/v1beta/models/{model}:generateContent", google_base.trim_end_matches('/')))
-                .header("x-goog-api-key", key)
-                .json(&body)
-                .timeout(Duration::from_secs(60))
-                .send()
-                .await;
+            let url = match google_url(google_base, model) {
+                Ok(url) => url,
+                Err(e) => return (false, e.into()),
+            };
+            let body = serde_json::json!({"contents": [{"role": "user", "parts": [{"text": "Hello"}]}], "generationConfig": google_config(model, 256)});
+            let sent =
+                http.post(url).header("x-goog-api-key", key).json(&body).timeout(Duration::from_secs(60)).send().await;
             let (status, text) = match sent {
                 Ok(r) => (r.status().as_u16(), r.text().await.unwrap_or_default()),
                 Err(e) => return (false, format!("測試連線時發生錯誤: {e}")),
@@ -251,7 +273,7 @@ pub async fn test_model_connection_at(
                 (false, "API 金鑰無效或認證失敗".into())
             } else if ["rate limit", "quota"].iter().any(|n| lower.contains(n)) {
                 (false, "達到 API 速率限制，請稍後再試".into())
-            } else if ["not found", "no such model"].iter().any(|n| lower.contains(n)) {
+            } else if status == 404 || ["not found", "no such model"].iter().any(|n| lower.contains(n)) {
                 (false, format!("模型 {model} 不存在或不可用"))
             } else {
                 (false, format!("測試連線時發生錯誤: {error}"))
@@ -264,6 +286,15 @@ pub async fn test_model_connection_at(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn google_versions() {
+        assert_eq!(google_version(""), Ok("v1"));
+        assert_eq!(google_version("beta"), Ok("v1beta"));
+        assert_eq!(google_version("v1beta"), Ok("v1beta"));
+        assert!(google_version("../").is_err());
+        assert_eq!(google_config("gemini-3.8-flash", 512)["thinkingConfig"]["thinkingLevel"], "LOW");
+    }
 
     #[test]
     fn openai_filtering() {

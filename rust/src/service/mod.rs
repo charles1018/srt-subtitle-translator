@@ -127,6 +127,10 @@ pub struct FileOutcome {
     pub elapsed: String,
 }
 
+fn fatal_api_error(text: &str) -> bool {
+    text.starts_with("[翻譯錯誤: OpenAI HTTP ") || text.starts_with("[翻譯錯誤: Google HTTP ")
+}
+
 fn is_failed(translation: &str) -> bool {
     translation.is_empty() || translation.starts_with("[翻譯錯誤")
 }
@@ -331,11 +335,13 @@ impl TranslationService {
                 info!("智慧批次翻譯 {n} 個字幕");
             }
             let translation = self.translate_text(&prefixed, &[], model, None, false).await;
-            if llm == "openai" {
-                if translation.starts_with("[翻譯錯誤: OpenAI HTTP ") {
+            if matches!(llm, "openai" | "google") {
+                if fatal_api_error(&translation) {
                     return results.into_iter().map(|r| r.unwrap_or_else(|| translation.clone())).collect();
                 }
-                if translation.starts_with("[翻譯錯誤: OpenAI 回應截斷") {
+                if translation.starts_with("[翻譯錯誤: OpenAI 回應截斷")
+                    || translation.starts_with("[翻譯錯誤: Google 回應截斷")
+                {
                     break;
                 }
             }
@@ -487,8 +493,8 @@ impl TranslationService {
                 }
             };
 
-            if is_openai {
-                if let Some(fatal) = translations.iter().find(|t| t.starts_with("[翻譯錯誤: OpenAI HTTP ")) {
+            if is_openai || self.llm() == "google" {
+                if let Some(fatal) = translations.iter().find(|t| fatal_api_error(t)) {
                     if successful == 0 {
                         last_error.clone_from(fatal);
                         failed = total;

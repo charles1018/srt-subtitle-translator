@@ -250,6 +250,16 @@ srt-translator translate video.srt -s 日文 -t 繁體中文 -g anime
 
 模型清單依帳號權限而異。無金鑰或清單查詢失敗時，畫面上的推薦模型不代表已取得使用權。遇到模型、參數或權限錯誤時，程式會停止處理該檔案。請先檢查模型名稱與 API 金鑰。
 
+#### Google Gemini 翻譯
+
+```bash
+srt-translator translate video.srt -s 英文 -t 繁體中文 -p google -m gemini-3.5-flash-lite
+```
+
+選用 Google 時，Python 與 Rust 都預設使用正式版 `v1`，不必另外設定 API 版本。建議從 `gemini-3.5-flash-lite` 開始，也可以選擇 `gemini-3.8-flash` 或 `gemini-3.1-flash-lite`。若之前指定了舊模型，請在 GUI 或 CLI 重新選擇。模型選單是推薦清單，實際存取權限仍取決於帳號。
+
+只有使用 `gemini-flash-latest` 等 [beta 專屬別名](https://github.com/googleapis/python-genai#google-gen-ai-sdk)時才需要在 `.env` 設定 `GOOGLE_GENAI_API_VERSION=v1beta`，重新啟動後生效。若該變數也設定在系統環境中，請優先修改系統環境。
+
 ### 翻譯指令參數
 
 | 參數 | 簡寫 | 說明 | 預設值 |
@@ -1087,7 +1097,7 @@ cat logs/translation.log
 ### Q8：如何提升翻譯品質？
 
 **A**：建議：
-1. 選擇更好的模型（GPT-6 Luna，或 GUI 的 Gemini 2.x）
+1. 選擇更好的模型（GPT-6 Luna，或 GUI 的 Gemini 3.5 Flash-Lite）
 2. 調整提示詞以符合內容類型
 3. 選擇適合的翻譯風格
 4. 提供更多上下文（使用較低的並發數）
@@ -1109,7 +1119,7 @@ cat logs/translation.log
 | 內容類型 | 推薦模型 | 並發數 | 顯示模式 |
 |---------|---------|--------|---------|
 | **動畫** | Hy-MT2-7B / GPT-6 Luna | 2-4 | 雙語對照 |
-| **電影** | GPT-6 Luna / Gemini 2.x（GUI） | 3-5 | 僅顯示翻譯 |
+| **電影** | GPT-6 Luna / Gemini 3.5 Flash-Lite（GUI） | 3-5 | 僅顯示翻譯 |
 | **紀錄片** | GPT-6 Luna | 5-8 | 雙語對照 |
 | **教學影片** | GPT-6 Luna | 5-10 | 僅顯示翻譯 |
 

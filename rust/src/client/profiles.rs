@@ -226,27 +226,20 @@ pub fn pricing(llm_type: &str, model_name: &str) -> Option<(f64, f64)> {
             ("gpt-4o", 0.0000025, 0.00001),
             ("gpt-4o-mini", 0.00000015, 0.0000006),
         ],
-        "google" => &[
-            ("gemini-2.0-flash", 0.0, 0.0),
-            ("gemini-2.5-flash", 0.00000015, 0.0000006),
-            ("gemini-2.5-pro", 0.00000125, 0.000005),
-            ("gemini-1.5-flash", 0.000000075, 0.0000003),
-            ("gemini-1.5-pro", 0.00000125, 0.000005),
-        ],
+        "google" if model_name == "gemini-3.8-flash" => {
+            use chrono::Datelike;
+            let discount = if chrono::Utc::now().year() == 2026 { 0.5 } else { 1.0 };
+            return Some((1.50e-6 * discount, 7.50e-6 * discount));
+        }
+        "google" => &[("gemini-3.5-flash-lite", 0.30e-6, 2.50e-6), ("gemini-3.1-flash-lite", 0.25e-6, 1.50e-6)],
         _ => &[],
     };
     table.iter().find(|(m, _, _)| *m == model_name).map(|(_, i, o)| (*i, *o))
 }
 
-/// 各 provider 的回退模型（llama-server 只載入單一模型，無需回退）。
-pub fn fallback_models(llm_type: &str, model_name: &str) -> &'static [&'static str] {
-    match (llm_type, model_name) {
-        ("google", "gemini-2.5-pro") => &["gemini-2.5-flash", "gemini-2.0-flash"],
-        ("google", "gemini-2.5-flash") => &["gemini-2.0-flash", "gemini-1.5-flash"],
-        ("google", "gemini-2.0-flash") => &["gemini-1.5-flash"],
-        ("google", "gemini-1.5-pro") => &["gemini-1.5-flash"],
-        _ => &[],
-    }
+/// 不自動切換模型，避免在不同模型的快取鍵下儲存結果。
+pub fn fallback_models(_llm_type: &str, _model_name: &str) -> &'static [&'static str] {
+    &[]
 }
 
 #[cfg(test)]

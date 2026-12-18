@@ -885,8 +885,15 @@ class TranslationService:
                             use_cache=use_cache,
                         )
 
-                if llm_type == "openai":
-                    fatal = next((t for t in translations if t and t.startswith("[翻譯錯誤: OpenAI HTTP ")), None)
+                if llm_type in ("openai", "google"):
+                    fatal = next(
+                        (
+                            t
+                            for t in translations
+                            if t and t.startswith(("[翻譯錯誤: OpenAI HTTP ", "[翻譯錯誤: Google HTTP "))
+                        ),
+                        None,
+                    )
                     if fatal:
                         if successful_count == 0:
                             last_error = fatal
@@ -1076,10 +1083,10 @@ class TranslationService:
                 )
                 translation = await self.translate_text(prefixed_text, [], llm_type, model_name, use_cache=False)
 
-                if llm_type == "openai" and translation:
-                    if translation.startswith("[翻譯錯誤: OpenAI HTTP "):
+                if llm_type in ("openai", "google") and translation:
+                    if translation.startswith(("[翻譯錯誤: OpenAI HTTP ", "[翻譯錯誤: Google HTTP ")):
                         return [item or translation for item in cached_results]
-                    if translation.startswith("[翻譯錯誤: OpenAI 回應截斷"):
+                    if translation.startswith(("[翻譯錯誤: OpenAI 回應截斷", "[翻譯錯誤: Google 回應截斷")):
                         break
                 if not translation or "[翻譯錯誤" in translation:
                     logger.warning(

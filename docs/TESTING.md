@@ -17,7 +17,7 @@
 
 ### 測試統計
 
-- **目前非 GUI 基線**: 951 passed / 0 skipped / 0 warnings（2026-12-18）
+- **目前非 GUI 基線**: 957 passed / 0 skipped / 0 warnings（2026-12-18）
 - **測試類型**: unit / integration / e2e / gui marker
 - **覆蓋率報告**: 正常執行 `uv run pytest -v` 會產生終端機摘要與 `htmlcov/`
 
@@ -373,3 +373,7 @@ def db_connection():
 | gpt-4.1-mini | 5/6 | 4,620 | 0.0027348 | 17.31 秒 |
 
 兩者都交回 60 條譯文。GPT-4.1 mini 漏掉英文第 29 條的問句語氣。Luna 的消防職稱較貼近情境，日文第 5 條的人名和第 13 條的語音辨識疑義仍需人工核對。單次抽測無法推論其他影片的品質或延遲。
+
+### Google Gemini API 版本驗證
+
+`tests/unit/translation/test_gemini.py` 以本機 HTTP 伺服器和測試金鑰驗證 Google SDK 的實際請求。Rust 透過 wiremock 測試 REST 路徑與回應。Golden 資料另涵蓋 4 個模型名稱與 4 種行數的生成設定。上述測試不會向 Google 送出字幕，也無法判斷帳號權限、實際延遲或譯文品質。

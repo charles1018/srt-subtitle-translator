@@ -2,7 +2,7 @@
 
 [![Python Version](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-951%20passed-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/tests-957%20passed-brightgreen.svg)](tests/)
 [![Coverage](https://img.shields.io/badge/coverage-htmlcov-lightgrey.svg)](htmlcov/)
 
 基於 Python 的 SRT 字幕檔自動翻譯工具。目前支援 `llamacpp`、`openai`、`google`；Anthropic 與 OpenRouter 已不在目前支援範圍內。
@@ -53,7 +53,7 @@
 - **網路連接**：使用 API 模式時需要
 - **API 金鑰**（依使用模式）：
   - OpenAI：在 `.env` 或環境變數中設定 `OPENAI_API_KEY`，預設推薦 `gpt-6-luna`
-  - Google Gemini：在 `.env` 或環境變數中設定 `GOOGLE_API_KEY` / `GEMINI_API_KEY`
+  - Google Gemini：在 `.env` 或環境變數中設定 `GOOGLE_API_KEY` / `GEMINI_API_KEY`，使用 `v1`，預設推薦 `gemini-3.5-flash-lite`
   - llama.cpp 模式：需要下載 [llama.cpp](https://github.com/ggml-org/llama.cpp) 並啟動 `llama-server`
 
 ## 🔎 目前 Provider 現況
@@ -341,7 +341,7 @@ uv run mypy src/srt_translator
 
 本專案擁有完整的測試體系。以目前非 GUI 基線為準：
 
-- **非 GUI 基線**：951 passed / 0 skipped / 0 warnings
+- **非 GUI 基線**：957 passed / 0 skipped / 0 warnings
 - **測試類型**：unit / integration / e2e / gui marker
 - **覆蓋率報告**：`pytest` 預設會產生 `htmlcov/`
 

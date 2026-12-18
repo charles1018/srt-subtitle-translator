@@ -149,9 +149,10 @@ async fn unreachable_server_falls_back_to_two_slots() {
 async fn gemini_request_shape() {
     let server = MockServer::start().await;
     Mock::given(method("POST"))
-        .and(path("/v1beta/models/gemini-2.5-flash:generateContent"))
+        .and(path("/v1/models/gemini-3.5-flash-lite:generateContent"))
         .and(header("x-goog-api-key", "g-key"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "usageMetadata": {"promptTokenCount":20,"candidatesTokenCount":2,"thoughtsTokenCount":3,"totalTokenCount":25},
             "candidates": [{"content": {"parts": [{"text": "思考", "thought": true}, {"text": " 你好 "}]}}],
         })))
         .expect(1)
@@ -162,9 +163,14 @@ async fn gemini_request_shape() {
     options.base_url = Some(server.uri());
     options.api_key = Some("g-key".into());
     let c = TranslationClient::new(options, setup(dir.path()), None);
-    assert_eq!(c.translate_text("Hello", &[], "gemini-2.5-flash", None, false).await.unwrap(), "你好");
+    assert_eq!(c.translate_text("Hello", &[], "gemini-3.5-flash-lite", None, false).await.unwrap(), "你好");
+    assert_eq!(c.metrics().total_tokens, 25);
+    assert!((c.metrics().total_cost - 18.5e-6).abs() < 1e-12);
     let body: Value = serde_json::from_slice(&server.received_requests().await.unwrap()[0].body).unwrap();
-    assert_eq!(body["generationConfig"], json!({"temperature": 0.1, "maxOutputTokens": 150}));
+    assert_eq!(
+        body["generationConfig"],
+        json!({"thinkingConfig": {"thinkingLevel": "MINIMAL"}, "maxOutputTokens": 512})
+    );
     assert!(body["contents"][0]["parts"][0]["text"].as_str().unwrap().starts_with("Instructions: "));
 }
 

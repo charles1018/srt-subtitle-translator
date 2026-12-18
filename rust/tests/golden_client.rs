@@ -62,6 +62,15 @@ fn model_profiles_match_python() {
     for (n, expected) in g["batch_tokens"].as_object().unwrap() {
         m.check(format!("batch_tokens {n}"), openai_batch_max_tokens(n.parse().unwrap()), expected.as_i64().unwrap());
     }
+    for case in g["google_configs"].as_array().unwrap() {
+        let model = case["model"].as_str().unwrap();
+        let lines = case["lines"].as_i64().unwrap();
+        m.check(
+            format!("google {model} {lines}"),
+            srt_translator::models::google_translation_config(model, lines),
+            case["config"].clone(),
+        );
+    }
     for (msg, expected) in g["rate_waits"].as_object().unwrap() {
         m.check(
             format!("rate_wait {msg:?}"),

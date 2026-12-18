@@ -508,16 +508,16 @@ class TestModelService:
         """Test getting model info."""
         mock_config.get_instance.return_value = MagicMock()
         mock_model_instance = MagicMock()
-        mock_model_instance.get_model_info.return_value = {"provider": "google", "id": "gemini-2.5-flash"}
+        mock_model_instance.get_model_info.return_value = {"provider": "google", "id": "gemini-3.5-flash-lite"}
         mock_model.return_value = mock_model_instance
 
         service = ModelService()
 
-        assert service.get_model_info("gemini-2.5-flash", "google") == {
+        assert service.get_model_info("gemini-3.5-flash-lite", "google") == {
             "provider": "google",
-            "id": "gemini-2.5-flash",
+            "id": "gemini-3.5-flash-lite",
         }
-        mock_model_instance.get_model_info.assert_called_once_with("gemini-2.5-flash", "google")
+        mock_model_instance.get_model_info.assert_called_once_with("gemini-3.5-flash-lite", "google")
 
     @pytest.mark.asyncio
     @patch("srt_translator.services.factory.ModelManager")

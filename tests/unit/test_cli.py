@@ -165,7 +165,7 @@ async def test_cmd_translate_applies_cli_translation_overrides() -> None:
     mock_translation_service.translate_subtitle_file = AsyncMock(return_value=(True, "/tmp/output/input.zh_tw.srt"))
     mock_translation_service.last_file_counts = {"total": 1, "successful": 1, "failed": 0}
     mock_model_service = MagicMock()
-    mock_model_service.get_recommended_model.return_value = "gemini-2.0-flash"
+    mock_model_service.get_recommended_model.return_value = "gemini-3.5-flash-lite"
     mock_user_config = MagicMock()
 
     with (

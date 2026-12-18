@@ -622,6 +622,10 @@ PIPELINE_CASES: list[dict] = [
 def client_cases() -> dict:
     import asyncio
 
+    from google.genai.types import GenerateContentConfig
+
+    from srt_translator.core import gemini
+
     client = _make_client("llamacpp", "general", False)
     profiles = {name: client._get_llamacpp_model_profile(name) for name in CLIENT_MODEL_NAMES}
     families = {name: client._detect_model_family(name) for name in CLIENT_MODEL_NAMES}
@@ -664,6 +668,17 @@ def client_cases() -> dict:
         "qwen_ud": qwen_ud,
         "completion_tokens": completion_tokens,
         "batch_tokens": batch_tokens,
+        "google_configs": [
+            {
+                "model": model,
+                "lines": lines,
+                "config": GenerateContentConfig(
+                    **gemini.generation_config(model, gemini.translation_limit(lines))
+                ).model_dump(mode="json", by_alias=True, exclude_none=True),
+            }
+            for model in [*gemini.pricing(), "gemini-flash-latest"]
+            for lines in (1, 10, 30, 40)
+        ],
         "rate_waits": rate_waits,
         "errors": errors,
         "pipelines": pipelines,

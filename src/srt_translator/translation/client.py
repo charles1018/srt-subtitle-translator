@@ -28,6 +28,7 @@ except ImportError:
     GOOGLE_AVAILABLE = False
 
 # 從本地模組導入
+from srt_translator.core import gemini
 from srt_translator.core.cache import CacheManager
 from srt_translator.core.config import get_config
 from srt_translator.core.openai_models import request_options, uses_completion_tokens
@@ -557,15 +558,9 @@ class TranslationClient:
         )
 
         # 回退機制設定
-        self.fallback_models = {
+        self.fallback_models: dict[str, dict[str, list[str]]] = {
             "openai": {},
-            "google": {
-                "gemini-2.5-pro": ["gemini-2.5-flash", "gemini-2.0-flash"],
-                "gemini-2.5-flash": ["gemini-2.0-flash", "gemini-1.5-flash"],
-                "gemini-2.0-flash": ["gemini-1.5-flash"],
-                "gemini-1.5-pro": ["gemini-1.5-flash"],
-                "gemini-1.5-flash": [],
-            },
+            "google": {},
             "llamacpp": {},  # llama-server 只載入單一模型，無需回退
         }
 
@@ -575,17 +570,10 @@ class TranslationClient:
                 logger.error("未安裝 Google GenAI 客戶端函式庫，Google 模式不可用")
                 raise ImportError("請安裝 Google GenAI Python 套件: pip install google-genai")
 
-            self.google_client = genai.Client(api_key=api_key)
+            self.google_client = genai.Client(api_key=api_key, http_options=gemini.http_options())
             logger.info("Google Gemini 客戶端已初始化")
 
-            # Google 模型價格計算（每百萬 token）
-            self.pricing = {
-                "gemini-2.0-flash": {"input": 0.0, "output": 0.0},  # 免費
-                "gemini-2.5-flash": {"input": 0.00000015, "output": 0.0000006},
-                "gemini-2.5-pro": {"input": 0.00000125, "output": 0.000005},
-                "gemini-1.5-flash": {"input": 0.000000075, "output": 0.0000003},
-                "gemini-1.5-pro": {"input": 0.00000125, "output": 0.000005},
-            }
+            self.pricing = gemini.pricing()
 
         # llama.cpp 客戶端（透過 OpenAI 相容 API）
         elif llm_type == "llamacpp":
@@ -1249,6 +1237,7 @@ class TranslationClient:
         # 關閉 Google 客戶端（如果存在）
         if self.google_client:
             try:
+                await self.google_client.aio.aclose()
                 self.google_client.close()
                 logger.debug("關閉 Google GenAI 客戶端")
             except RuntimeError as e:
@@ -1404,8 +1393,8 @@ class TranslationClient:
         if isinstance(error, (aiohttp.ClientConnectionError, asyncio.TimeoutError)):
             return ApiErrorType.CONNECTION, error
 
-        if getattr(self, "llm_type", None) == "openai":
-            status = getattr(error, "status_code", None)
+        if getattr(self, "llm_type", None) in ("openai", "google"):
+            status = getattr(error, "status_code", None) if self.llm_type == "openai" else getattr(error, "code", None)
             if status == 429:
                 return ApiErrorType.RATE_LIMIT, error
             if status in (408, 409) or "connection error" in error_str or "timed out" in error_str:
@@ -1559,6 +1548,12 @@ class TranslationClient:
                 return result
 
             except Exception as e:
+                if self.llm_type == "google":
+                    status = getattr(e, "code", None)
+                    if status in (400, 401, 403, 404, 422):
+                        return f"[翻譯錯誤: Google HTTP {status}，請檢查模型、權限或參數（{model_name}）]"
+                    if "response truncated by max_tokens" in str(e):
+                        return f"[翻譯錯誤: Google 回應截斷：{e}]"
                 if self.llm_type == "openai":
                     status = getattr(e, "status_code", None)
                     code = getattr(e, "code", None)
@@ -1587,7 +1582,7 @@ class TranslationClient:
                         model_name = fallback_model
                         continue
 
-                if self.llm_type == "openai" and tries >= max_tries:
+                if self.llm_type in ("openai", "google") and tries >= max_tries:
                     break
 
                 # 根據錯誤類型決定等待時間
@@ -1968,15 +1963,21 @@ class TranslationClient:
         try:
             logger.debug(f"發送 Google Gemini API 請求: {model_name}")
 
-            # 使用同步方式呼叫（Google SDK 目前主要是同步的）
-            response = self.google_client.models.generate_content(
+            limit = gemini.translation_limit(self._extract_batch_line_count(messages) or 1)
+            response = await self.google_client.aio.models.generate_content(
                 model=model_name,
                 contents=prompt,
-                config={
-                    "temperature": 0.1,
-                    "max_output_tokens": 150,
-                },
+                config=gemini.generation_config(model_name, limit),
             )
+            usage = response.usage_metadata
+            if usage:
+                inputs = usage.prompt_token_count or 0
+                outputs = (usage.candidates_token_count or 0) + (usage.thoughts_token_count or 0)
+                self.metrics.total_tokens += usage.total_token_count or inputs + outputs
+                if price := self.pricing.get(model_name):
+                    self.metrics.total_cost += inputs * price["input"] + outputs * price["output"]
+            if response.candidates and response.candidates[0].finish_reason == "MAX_TOKENS":
+                raise TranslationError("Google response truncated by max_tokens")
 
             if response and response.text:
                 translation = str(response.text).strip()

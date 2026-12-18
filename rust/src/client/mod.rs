@@ -458,11 +458,12 @@ impl TranslationClient {
             })
             .collect::<Vec<_>>()
             .join("\n\n");
+        let lines = extract_batch_line_count(messages).unwrap_or(1);
         let body = json!({
             "contents": [{"role": "user", "parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": 0.1, "maxOutputTokens": 150},
+            "generationConfig": crate::models::google_translation_config(model_name, lines),
         });
-        let url = format!("{}/v1beta/models/{model_name}:generateContent", self.base_url.trim_end_matches('/'));
+        let url = crate::models::google_url(&self.base_url, model_name).map_err(ApiError::new)?;
         let request = self.http.post(url).header("x-goog-api-key", self.auth_key()).json(&body);
         let response = self.post_json(request).await?;
         // 對等 SDK 的 response.text：串接第一個 candidate 的非 thought 文字 parts
@@ -478,12 +479,16 @@ impl TranslationClient {
             .unwrap_or_default();
         if let Some(usage) = response.get("usageMetadata") {
             let input = usage["promptTokenCount"].as_u64().unwrap_or(0);
-            let output = usage["candidatesTokenCount"].as_u64().unwrap_or(0);
+            let output =
+                usage["candidatesTokenCount"].as_u64().unwrap_or(0) + usage["thoughtsTokenCount"].as_u64().unwrap_or(0);
             let mut m = self.metrics.lock().unwrap();
-            m.total_tokens += input + output;
+            m.total_tokens += usage["totalTokenCount"].as_u64().unwrap_or(input + output);
             if let Some((pi, po)) = profiles::pricing("google", model_name) {
                 m.total_cost += input as f64 * pi + output as f64 * po;
             }
+        }
+        if response["candidates"][0]["finishReason"] == "MAX_TOKENS" {
+            return Err(ApiError::new("Google response truncated by max_tokens"));
         }
         Ok(py::strip(&text).to_string())
     }
@@ -623,23 +628,28 @@ impl TranslationClient {
             match self.translate_text(text, context, &model, current_index, use_cache).await {
                 Ok(result) => return result,
                 Err(e) => {
-                    let kind = if self.llm_type == LlmType::OpenAi {
+                    let kind = if matches!(self.llm_type, LlmType::OpenAi | LlmType::Google) {
+                        let provider = if self.llm_type == LlmType::Google { "Google" } else { "OpenAI" };
                         match e.status {
                             Some(status @ (400 | 401 | 403 | 404 | 422))
                                 if !["context_length_exceeded", "content_filter", "content_policy_violation"]
                                     .iter()
                                     .any(|code| e.message.contains(code)) =>
                             {
-                                return format!("[翻譯錯誤: OpenAI HTTP {status}，請檢查模型、權限或參數（{model}）]");
+                                return format!(
+                                    "[翻譯錯誤: {provider} HTTP {status}，請檢查模型、權限或參數（{model}）]"
+                                );
                             }
-                            Some(429) if e.message.contains("insufficient_quota") => {
+                            Some(429)
+                                if self.llm_type == LlmType::OpenAi && e.message.contains("insufficient_quota") =>
+                            {
                                 return "[翻譯錯誤: OpenAI HTTP 429，帳戶額度不足]".into()
                             }
                             Some(429) => ApiErrorKind::RateLimit,
                             Some(408 | 409) => ApiErrorKind::Connection,
                             Some(500..=599) => ApiErrorKind::Server,
                             None if e.message.contains("response truncated by max_tokens") => {
-                                return format!("[翻譯錯誤: OpenAI 回應截斷：{e}]")
+                                return format!("[翻譯錯誤: {provider} 回應截斷：{e}]")
                             }
                             _ => e.kind(),
                         }

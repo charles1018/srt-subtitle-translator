@@ -81,7 +81,7 @@ def test_validate_translation_request_for_google_reports_connection_failure():
     app._run_async_in_new_loop = MagicMock(return_value={"success": False, "message": "API 金鑰無效或認證失敗"})
 
     with patch("srt_translator.__main__.check_internet_connection", return_value=True):
-        is_valid, message = app._validate_translation_request("google", "gemini-2.5-flash")
+        is_valid, message = app._validate_translation_request("google", "gemini-3.5-flash-lite")
 
     assert is_valid is False
     assert "Google Gemini 連線失敗" in message

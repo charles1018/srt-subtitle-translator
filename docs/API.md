@@ -593,6 +593,8 @@ client = TranslationClient(llm_type="openai", api_key="your-api-key", cache_db_p
 ```
 
 > `TranslationClient` 目前的翻譯執行路徑實作為 `llamacpp`、`openai`、`google`。
+
+Google 透過 `generateContent` 翻譯。列出 Google 模型時，若已提供金鑰，會回傳內建推薦清單，並不驗證金鑰。明確執行連線測試會送出一次生成請求，可能計費。翻譯和連線測試共用 `GOOGLE_GENAI_API_VERSION`，預設 `v1`，也接受 `beta`（同 `v1beta`）、`v1beta` 或 `v1alpha`。
 >
 > `llamacpp` 補充：
 > - 會依模型家族套用專屬 profile；Qwen3.5 會明確關閉 thinking，並補 `presence_penalty`、`cache_prompt`、`seed`

@@ -757,3 +757,9 @@ jobs:
 Python 的 `core/openai_models.py` 和 Rust 的 `client/profiles.rs` 共用各自的連線測試與翻譯參數規則。兩版沿用 Chat Completions。Luna 使用 `max_completion_tokens` 與 `reasoning_effort=none`，單句與批次的 temperature 分別為 0.1 和 0。其他 GPT-5、GPT-6 和支援的 o 系列省略 temperature。費用按[標準輸入與輸出單價](https://developers.openai.com/api/docs/models/gpt-6-luna)估算，未扣除快取折扣。
 
 OpenAI 的傳輸層不再自行重試，翻譯端預設最多嘗試三次。若批次回應截斷，服務層直接退回逐句翻譯。行數或句型不符仍會先重試原批次。
+
+### Google Gemini 字幕翻譯
+
+Python 的 `core/gemini.py` 與 Rust 的 `models.rs` 管理版本及生成參數。兩版都沿用 [Gemini Developer API](https://aistudio.google.com/api-reference/api-versions) 的 `generateContent`，使用 `x-goog-api-key`。Python 呼叫 SDK 的非同步介面，重試交給翻譯層處理。遇到無效模型或權限錯誤時停止該檔案，不切換模型。
+
+依 [Google 遷移指南](https://aistudio.google.com/docs/whats-new-gemini-3.6)省略取樣參數。Flash-Lite 使用 MINIMAL，[3.8 Flash](https://aistudio.google.com/docs/models/gemini-3.8-flash) 使用 LOW。輸出上限為 512 至 2,656 tokens，依批次行數調整。截斷的批次改為逐句翻譯。費用依文字標準單價估算，含推理 tokens，未扣除免費額度或快取折扣。3.8 Flash 自 2027 年起採用公告的原價。

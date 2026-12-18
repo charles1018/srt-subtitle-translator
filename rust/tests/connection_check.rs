@@ -81,7 +81,7 @@ async fn google_error_classification() {
     for (status, body, expected) in cases {
         let server = MockServer::start().await;
         Mock::given(method("POST"))
-            .and(path("/v1beta/models/m1:generateContent"))
+            .and(path("/v1/models/m1:generateContent"))
             .and(header("x-goog-api-key", "g-key"))
             .respond_with(ResponseTemplate::new(status).set_body_string(body))
             .mount(&server)

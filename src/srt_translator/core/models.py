@@ -11,6 +11,7 @@ from typing import Any
 
 import aiohttp
 
+from srt_translator.core import gemini
 from srt_translator.core.openai_models import is_translation_model, request_options
 
 # 載入環境變數（優先從 .env 檔案）
@@ -288,81 +289,22 @@ class ModelManager:
 
         # Google Gemini 模型資訊
         google_models = {
-            # Gemini 3 系列（最新，2025年11月發布）
-            "gemini-3-pro": ModelInfo(
-                id="gemini-3-pro",
+            model: ModelInfo(
+                id=model,
                 provider="google",
-                name="Gemini 3 Pro",
-                description="Google 最新旗艦模型，推理優先設計，適合複雜翻譯任務",
+                name=name,
+                description=description,
                 context_length=1048576,
-                pricing="高",
-                recommended_for="專業翻譯、文學翻譯、需要最高品質",
-                parallel=15,
-                tags=["advanced", "accurate", "reasoning", "multilingual"],
-                capabilities={"translation": 0.98, "multilingual": 0.99, "context_handling": 0.97},
-            ),
-            "gemini-3-flash": ModelInfo(
-                id="gemini-3-flash",
-                provider="google",
-                name="Gemini 3 Flash",
-                description="Google 最新快速模型，強大的多模態理解和推理能力",
-                context_length=1048576,
-                pricing="中",
-                recommended_for="一般翻譯任務，平衡速度與品質",
-                parallel=25,
-                tags=["fast", "balanced", "reasoning", "multilingual"],
-                capabilities={"translation": 0.95, "multilingual": 0.96, "context_handling": 0.94},
-            ),
-            # Gemini 2.5 系列
-            "gemini-2.5-pro": ModelInfo(
-                id="gemini-2.5-pro",
-                provider="google",
-                name="Gemini 2.5 Pro",
-                description="Google 進階專業模型，適合高品質翻譯",
-                context_length=1048576,
-                pricing="高",
-                recommended_for="專業翻譯、需要高品質輸出",
-                parallel=15,
-                tags=["advanced", "accurate", "multilingual"],
-                capabilities={"translation": 0.97, "multilingual": 0.98, "context_handling": 0.96},
-            ),
-            "gemini-2.5-flash": ModelInfo(
-                id="gemini-2.5-flash",
-                provider="google",
-                name="Gemini 2.5 Flash",
-                description="Google 快速模型，平衡速度與品質",
-                context_length=1048576,
-                pricing="中",
-                recommended_for="一般翻譯任務，需要良好的速度和品質",
-                parallel=25,
-                tags=["balanced", "fast", "multilingual"],
-                capabilities={"translation": 0.93, "multilingual": 0.94, "context_handling": 0.92},
-            ),
-            "gemini-2.5-flash-lite": ModelInfo(
-                id="gemini-2.5-flash-lite",
-                provider="google",
-                name="Gemini 2.5 Flash Lite",
-                description="Google 輕量快速模型，優化速度和成本效益",
-                context_length=1048576,
-                pricing="低",
-                recommended_for="大批量翻譯任務，速度快且成本低",
-                parallel=30,
-                tags=["fast", "economic", "lite", "multilingual"],
-                capabilities={"translation": 0.90, "multilingual": 0.91, "context_handling": 0.88},
-            ),
-            # Gemini 2.0 系列（將於 2026年3月退役）
-            "gemini-2.0-flash": ModelInfo(
-                id="gemini-2.0-flash",
-                provider="google",
-                name="Gemini 2.0 Flash",
-                description="Google 2.0 快速模型（將於 2026年3月退役）",
-                context_length=1048576,
-                pricing="低",
-                recommended_for="大批量翻譯任務，速度快且成本低",
-                parallel=30,
-                tags=["fast", "economic", "multilingual", "legacy"],
-                capabilities={"translation": 0.90, "multilingual": 0.92, "context_handling": 0.88},
-            ),
+                pricing=price,
+                recommended_for="字幕翻譯",
+                parallel=3,
+                tags=["recommended"] if model == gemini.DEFAULT_MODEL else [],
+            )
+            for model, name, description, price in (
+                (gemini.DEFAULT_MODEL, "Gemini 3.5 Flash-Lite", "大量字幕翻譯，使用最低推理等級", "低"),
+                ("gemini-3.8-flash", "Gemini 3.8 Flash", "使用低推理等級，適合較複雜的語境", "中"),
+                ("gemini-3.1-flash-lite", "Gemini 3.1 Flash-Lite", "低成本文字翻譯", "低"),
+            )
         }
 
         # llama.cpp 本地模型資訊（騰訊 Hunyuan-MT2 翻譯專用模型）
@@ -570,106 +512,8 @@ class ModelManager:
         if not GOOGLE_AVAILABLE or not api_key:
             return []
 
-        try:
-            # 建立 Google Gemini 模型列表
-            google_models = [
-                # Gemini 3 系列（最新，2025年11月發布）
-                ModelInfo(
-                    id="gemini-3-pro",
-                    provider="google",
-                    name="Gemini 3 Pro",
-                    description="Google 最新旗艦模型，推理優先設計，適合複雜翻譯任務",
-                    context_length=1048576,
-                    pricing="高",
-                    recommended_for="專業翻譯、文學翻譯、需要最高品質",
-                    parallel=15,
-                    tags=["advanced", "accurate", "reasoning", "multilingual"],
-                    capabilities={"translation": 0.98, "multilingual": 0.99, "context_handling": 0.97},
-                ),
-                ModelInfo(
-                    id="gemini-3-flash",
-                    provider="google",
-                    name="Gemini 3 Flash",
-                    description="Google 最新快速模型，強大的多模態理解和推理能力",
-                    context_length=1048576,
-                    pricing="中",
-                    recommended_for="一般翻譯任務，平衡速度與品質",
-                    parallel=25,
-                    tags=["fast", "balanced", "reasoning", "multilingual"],
-                    capabilities={"translation": 0.95, "multilingual": 0.96, "context_handling": 0.94},
-                ),
-                # Gemini 2.5 系列
-                ModelInfo(
-                    id="gemini-2.5-pro",
-                    provider="google",
-                    name="Gemini 2.5 Pro",
-                    description="Google 進階專業模型，適合高品質翻譯",
-                    context_length=1048576,
-                    pricing="高",
-                    recommended_for="專業翻譯、需要高品質輸出",
-                    parallel=15,
-                    tags=["advanced", "accurate", "multilingual"],
-                    capabilities={"translation": 0.97, "multilingual": 0.98, "context_handling": 0.96},
-                ),
-                ModelInfo(
-                    id="gemini-2.5-flash",
-                    provider="google",
-                    name="Gemini 2.5 Flash",
-                    description="Google 快速模型，平衡速度與品質",
-                    context_length=1048576,
-                    pricing="中",
-                    recommended_for="一般翻譯任務，需要良好的速度和品質",
-                    parallel=25,
-                    tags=["balanced", "fast", "multilingual"],
-                    capabilities={"translation": 0.93, "multilingual": 0.94, "context_handling": 0.92},
-                ),
-                ModelInfo(
-                    id="gemini-2.5-flash-lite",
-                    provider="google",
-                    name="Gemini 2.5 Flash Lite",
-                    description="Google 輕量快速模型，優化速度和成本效益",
-                    context_length=1048576,
-                    pricing="低",
-                    recommended_for="大批量翻譯任務，速度快且成本低",
-                    parallel=30,
-                    tags=["fast", "economic", "lite", "multilingual"],
-                    capabilities={"translation": 0.90, "multilingual": 0.91, "context_handling": 0.88},
-                ),
-                # Gemini 2.0 系列（將於 2026年3月退役）
-                ModelInfo(
-                    id="gemini-2.0-flash",
-                    provider="google",
-                    name="Gemini 2.0 Flash",
-                    description="Google 2.0 快速模型（將於 2026年3月退役）",
-                    context_length=1048576,
-                    pricing="低",
-                    recommended_for="大批量翻譯任務，速度快且成本低",
-                    parallel=30,
-                    tags=["fast", "economic", "multilingual", "legacy"],
-                    capabilities={"translation": 0.90, "multilingual": 0.92, "context_handling": 0.88},
-                ),
-            ]
-
-            # 驗證 API 金鑰是否有效
-            try:
-                with genai.Client(api_key=api_key) as client:
-                    # 使用簡單的請求驗證 API 金鑰
-                    response = client.models.generate_content(model="gemini-2.5-flash", contents="Hi")
-                    if response.text:
-                        # 呼叫成功，API 金鑰有效
-                        for model in google_models:
-                            model.available = True
-                        logger.info("Google API 金鑰驗證成功")
-            except Exception as e:
-                logger.warning(f"Google API 金鑰驗證失敗: {e!s}")
-                # 標記所有模型為不可用
-                for model in google_models:
-                    model.available = False
-
-            return google_models
-        except Exception as e:
-            logger.error(f"獲取 Google 模型列表失敗: {e!s}")
-            return []
+        # 與 Rust 共用相同推薦清單，開啟選單不會產生計費請求。
+        return [model for model in self.model_database.values() if model.provider == "google"]
 
     def get_default_model(self, llm_type: str) -> str:
         """返回預設模型，針對翻譯進行最佳化
@@ -682,7 +526,7 @@ class ModelManager:
         """
         provider_defaults = {
             "openai": "gpt-6-luna",
-            "google": "gemini-2.0-flash",  # 最快速且經濟的選擇
+            "google": gemini.DEFAULT_MODEL,
             "llamacpp": "local-model",  # llama-server 載入的模型
         }
         return provider_defaults.get(llm_type, self.default_llamacpp_model)
@@ -745,8 +589,8 @@ class ModelManager:
         """
         available_providers = [provider] if provider else self.config.get("default_providers", ["llamacpp", "openai"])
 
-        if provider == "openai" and task_type in ("translation", "subtitle"):
-            preferred = self.model_database.get("openai:gpt-6-luna")
+        if provider in ("openai", "google") and task_type in ("translation", "subtitle"):
+            preferred = self.model_database.get(f"{provider}:{self.get_default_model(provider)}")
             if preferred and preferred.available:
                 return preferred
 
@@ -857,8 +701,10 @@ class ModelManager:
             return False, "未提供 API 金鑰"
 
         try:
-            with genai.Client(api_key=api_key) as client:
-                response = client.models.generate_content(model=model_name, contents="Hello")
+            async with genai.Client(api_key=api_key, http_options=gemini.http_options()).aio as client:
+                response = await client.models.generate_content(
+                    model=model_name, contents="Hello", config=gemini.generation_config(model_name, 256)
+                )
 
                 if response and response.text:
                     return True, "模型回應正常"
@@ -871,7 +717,7 @@ class ModelManager:
                 return False, "API 金鑰無效或認證失敗"
             elif "rate limit" in error_msg or "quota" in error_msg:
                 return False, "達到 API 速率限制，請稍後再試"
-            elif "not found" in error_msg or "no such model" in error_msg:
+            elif getattr(e, "code", None) == 404 or "not found" in error_msg or "no such model" in error_msg:
                 return False, f"模型 {model_name} 不存在或不可用"
             else:
                 return False, f"測試連線時發生錯誤: {e!s}"
