@@ -861,9 +861,10 @@ class TranslationClient:
             session = aiohttp.ClientSession(timeout=timeout)
             should_close_session = True
 
+        request_timeout = aiohttp.ClientTimeout(total=5)
         try:
             health_url = self._build_llamacpp_server_url("/health")
-            async with session.get(health_url, timeout=5) as response:
+            async with session.get(health_url, timeout=request_timeout) as response:
                 diagnostics["available"] = response.status == 200
                 if response.status != 200:
                     logger.debug(f"llama.cpp /health 狀態異常: {response.status}")
@@ -871,7 +872,7 @@ class TranslationClient:
 
             props_url = self._build_llamacpp_server_url("/props")
             try:
-                async with session.get(props_url, timeout=5) as response:
+                async with session.get(props_url, timeout=request_timeout) as response:
                     if response.status == 200:
                         props = await response.json()
                         if isinstance(props, dict):
@@ -904,7 +905,7 @@ class TranslationClient:
 
             slots_url = self._build_llamacpp_server_url("/slots")
             try:
-                async with session.get(slots_url, timeout=5) as response:
+                async with session.get(slots_url, timeout=request_timeout) as response:
                     if response.status == 200:
                         slots_payload = await response.json()
                         diagnostics["slots_endpoint_available"] = True

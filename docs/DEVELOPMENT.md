@@ -21,7 +21,7 @@
 
 ### 必要條件
 
-- **Python**: 3.10 或更高版本
+- **Python**: 3.11 或更高版本
 - **uv**: 推薦的套件管理器
 - **Git**: 版本控制
 - **Make**: 任務自動化（可選）
@@ -604,7 +604,7 @@ SELECT COUNT(*) FROM translations;
 
 ### Q1：虛擬環境無法啟動
 
-**A**：確認 Python 版本 >= 3.10，並檢查虛擬環境路徑。
+**A**：確認 Python 版本 >= 3.11，並檢查虛擬環境路徑。
 
 ```bash
 # 檢查 Python 版本
@@ -714,7 +714,7 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-        python-version: ['3.10', '3.11', '3.12', '3.13']
+        python-version: ['3.11', '3.12', '3.13']
 
     steps:
       - uses: actions/checkout@v3

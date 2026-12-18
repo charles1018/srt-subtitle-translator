@@ -23,7 +23,7 @@
 
 ### 前置需求
 
-1. **Python 環境**：Python 3.10 或更高版本
+1. **Python 環境**：Python 3.11 或更高版本
 2. **網路連接**：使用 API 模式時必須
 3. **AI 服務**（擇一）：
    - llama.cpp（本地，直接推理）
@@ -920,7 +920,7 @@ code config/user_settings.json
 **解決方案**：
 ```bash
 # 檢查 Python 版本
-python --version  # 應為 3.10+
+python --version  # 應為 3.11+
 
 # 重新安裝依賴
 uv sync --all-extras --dev

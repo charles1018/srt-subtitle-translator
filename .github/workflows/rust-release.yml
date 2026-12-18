@@ -74,15 +74,15 @@ jobs:
 
       - name: Install uv
         if: runner.os == 'Linux'
-        uses: astral-sh/setup-uv@v10.2.0
+        uses: astral-sh/setup-uv@v10.4.2
 
       - name: Install zig + cargo-zigbuild
         if: runner.os == 'Linux'
         run: |
           uv venv "$RUNNER_TEMP/zig"
-          uv pip install --python "$RUNNER_TEMP/zig/bin/python" ziglang==0.16.0
+          uv pip install --python "$RUNNER_TEMP/zig/bin/python" ziglang==0.17.1
           echo "$RUNNER_TEMP/zig/bin" >> "$GITHUB_PATH"
-          cargo install --locked cargo-zigbuild --version 0.23.4
+          cargo install --locked cargo-zigbuild --version 0.25.0
 
       - name: Build (Linux)
         if: runner.os == 'Linux'
@@ -193,7 +193,7 @@ jobs:
           key: release-gui-${{ matrix.target }}-${{ hashFiles('rust/Cargo.lock') }}
 
       - name: Install tauri-cli
-        run: command -v cargo-tauri || cargo install tauri-cli --version 2.12.0 --locked
+        run: command -v cargo-tauri || cargo install tauri-cli --version 2.13.1 --locked
 
       - name: Build bundles
         working-directory: rust/gui

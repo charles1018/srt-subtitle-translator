@@ -198,7 +198,7 @@ class SubtitleInfo:
                     logger.warning(f"Error calculating VTT duration: {e!s}")
 
             # Try to detect language
-            content = "\n".join([caption.text for caption in vtt])
+            content = "\n".join([caption.text for caption in vtt.captions])
             self._detect_language_from_text(content)
         except Exception as e:
             logger.error(f"Error parsing VTT file: {e!s}")
@@ -974,7 +974,7 @@ class FileHandler:
 
         # Write SRT file
         with open(srt_path, "w", encoding="utf-8") as f:
-            for i, caption in enumerate(vtt, 1):
+            for i, caption in enumerate(vtt.captions, 1):
                 # Convert time format (00:00:00.000 -> 00:00:00,000)
                 start = caption.start.replace(".", ",")
                 end = caption.end.replace(".", ",")

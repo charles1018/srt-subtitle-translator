@@ -1086,7 +1086,7 @@ class MemoryCache:
             統計信息字典
         """
         with self.lock:
-            stats = {"size": len(self.cache), "max_size": self.max_size, "ttl": self.ttl}
+            stats: dict[str, Any] = {"size": len(self.cache), "max_size": self.max_size, "ttl": self.ttl}
 
             if self.cache:
                 now = time.time()

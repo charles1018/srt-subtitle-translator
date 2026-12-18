@@ -2,7 +2,7 @@
 name = "srt-translator-gui"
 version = "0.1.2"
 edition = "2021"
-rust-version = "1.90"
+rust-version = "1.94"
 description = "SRT Subtitle Translator 桌面 GUI（Tauri）"
 license = "MIT"
 publish = false
@@ -12,12 +12,12 @@ name = "srt-translator-gui"
 path = "src/main.rs"
 
 [build-dependencies]
-tauri-build = { version = "2.7", features = [] }
+tauri-build = { version = "2.8", features = [] }
 
 [dependencies]
 srt-translator = { path = ".." }
-tauri = { version = "2.12", features = [] }
-tauri-plugin-dialog = "2.8"
+tauri = { version = "2.13", features = [] }
+tauri-plugin-dialog = "2.9"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["rt-multi-thread"] }

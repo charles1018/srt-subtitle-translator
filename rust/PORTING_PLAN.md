@@ -165,5 +165,5 @@ cargo zigbuild --release --locked --target x86_64-pc-windows-gnu
 # GUI（Linux 需 libwebkit2gtk-4.1-dev 等，見 ci.yml rust-gui job）；在含 config/ 的目錄執行
 cargo run -p srt-translator-gui
 cargo clippy -p srt-translator-gui --all-targets -- -D warnings
-(cd gui && cargo tauri build --bundles deb,appimage)   # 打包（需 cargo install tauri-cli --version 2.12.0）
+(cd gui && cargo tauri build --bundles deb,appimage)   # 打包（需 cargo install tauri-cli --version 2.13.1）
 ```

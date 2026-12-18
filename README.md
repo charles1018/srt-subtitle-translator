@@ -1,6 +1,6 @@
 # SRT Subtitle Translator
 
-[![Python Version](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
+[![Python Version](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Tests](https://img.shields.io/badge/tests-946%20passed-brightgreen.svg)](tests/)
 [![Coverage](https://img.shields.io/badge/coverage-htmlcov-lightgrey.svg)](htmlcov/)
@@ -49,7 +49,7 @@
 
 ## 📋 系統需求
 
-- **Python**：3.10 或更高版本
+- **Python**：3.11 或更高版本
 - **網路連接**：使用 API 模式時需要
 - **API 金鑰**（依使用模式）：
   - OpenAI：在 `.env` 或環境變數中設定 `OPENAI_API_KEY`
@@ -452,7 +452,7 @@ uv run mypy src/srt_translator
 
 - **開發開始**：2023
 - **當前版本**：1.3.0
-- **Python 需求**：3.10+
+- **Python 需求**：3.11+
 - **第一級翻譯 runtime**：llama.cpp / OpenAI / Google
 - **已取消納入目前支援範圍**：Anthropic / OpenRouter
 

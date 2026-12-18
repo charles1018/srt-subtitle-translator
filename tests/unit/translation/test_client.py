@@ -1,6 +1,5 @@
 """Tests for translation/client.py module."""
 
-import asyncio
 from unittest.mock import AsyncMock, MagicMock, call, patch
 
 import pytest
@@ -740,7 +739,7 @@ class TestTranslationClientErrorClassification:
         """Test timeout error classification."""
         client = TranslationClient(llm_type="test")
 
-        error = asyncio.TimeoutError()
+        error = TimeoutError()
         error_type, _ = client._classify_error(error)
         assert error_type == ApiErrorType.CONNECTION
 

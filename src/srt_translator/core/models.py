@@ -973,7 +973,7 @@ class ModelManager:
                     return False, f"模型回應失敗: {response.status} - {detail}"
                 return False, f"模型回應失敗: {response.status}"
 
-        except asyncio.TimeoutError:
+        except TimeoutError:
             return False, "連線逾時，請確認 llama-server 已啟動、模型已載入完成，或提高 request_timeout"
         except Exception as e:
             return False, f"連線失敗: {e!s}"

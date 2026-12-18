@@ -253,7 +253,7 @@ fn is_qwen35_ud_short_cache_candidate(text: &str) -> bool {
     if normalized.is_empty() || py::len(&normalized) > 8 {
         return false;
     }
-    KANA_ONLY.is_match(&normalized).unwrap_or(false)
+    KANA_ONLY.is_match(normalized.as_ref()).unwrap_or(false)
 }
 
 /// 為 qwen3.5-ud 壓縮成人字幕上下文（只留前後各 1 句；短句含成人動作標記時完全捨棄）。
