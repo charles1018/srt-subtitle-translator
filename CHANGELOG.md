@@ -57,6 +57,15 @@
 - **文件測試基線同步**：README badge、`README.md`、`docs/TESTING.md`、`docs/CLEANUP_STATUS.md` 的非 GUI 測試基線由 `955 passed` 更新為實測 `971 passed`
 - **`.env.example` 移除 Ollama 殘留**：runtime 說明改為 `OpenAI / Google / llama.cpp`（Ollama 已於 v1.3.0 完整移除）
 
+## [Rust 0.1.3](https://github.com/charles1018/srt-subtitle-translator/releases/tag/rust-v0.1.3) - 2026-12-18
+
+### 與 Rust 0.1.2 的差異
+
+- CLI 與 GUI 的 OpenAI 推薦模型由 `gpt-4.1` 改為 `gpt-6-luna`。連線測試與翻譯共用參數規則，移除重複的傳輸層重試。
+- Google 推薦模型由 `gemini-3-pro` 改為 `gemini-3.5-flash-lite`。預設端點由 `v1beta` 改為 `v1`，可用 `GOOGLE_GENAI_API_VERSION=v1beta` 指定舊端點。輸出上限由固定 150 tokens 改為依行數調整，範圍為 512 至 2,656 tokens。
+- 兩種雲端服務遇到模型或權限錯誤時停止處理該檔案，批次截斷時改為逐句翻譯。更新費用估算，納入 Gemini 推理用量。
+- 更新相依套件與打包工具。從原始碼建置至少需要 Rust 1.89（CLI）或 1.94（GUI）。
+
 ## [1.3.0] - 2026-06-11
 
 OpenAI 路徑全面最佳化：同一集美劇實測從「10 分鐘、~$1.00、533 次 429 限流」改善為「4 分半、~$0.07、零限流」。
