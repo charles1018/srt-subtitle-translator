@@ -13,7 +13,7 @@ static QWEN36: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"qwen(?:[-_/\s]?3\
 static QWEN35: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"qwen(?:[-_/\s]?3\.5|35)").unwrap());
 static QWEN3: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"qwen[-_/\s]?3\b").unwrap());
 static GEMMA4: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"gemma[-_/\s]?4\b").unwrap());
-static COMPLETION_TOKENS_GPT5: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^gpt-5(?:\.\d+)?(?:[-_]|$)").unwrap());
+static COMPLETION_TOKENS_GPT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^gpt-[56](?:\.\d+)?(?:[-_]|$)").unwrap());
 static COMPLETION_TOKENS_O: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^o[134](?:[-_]|$)").unwrap());
 
 /// 跳過 llama.cpp JSON schema 強制輸出的家族（Qwen3.6 推理劣化；Hunyuan-MT 翻譯專用模型直接輸出純文字較佳）
@@ -69,10 +69,26 @@ pub fn is_qwen_ud_model(model_name: &str) -> bool {
         || QWEN_UD_ALIAS_KEYWORDS.iter().any(|k| n.contains(k))
 }
 
-/// GPT-5.x 與 o-series 推理模型把 `max_tokens` 改名為 `max_completion_tokens`。
+/// GPT-5/6 與 o-series 推理模型把 `max_tokens` 改名為 `max_completion_tokens`。
 pub fn openai_uses_completion_tokens(model_name: &str) -> bool {
     let n = crate::py::strip(model_name).to_lowercase();
-    search(&COMPLETION_TOKENS_GPT5, &n) || search(&COMPLETION_TOKENS_O, &n)
+    search(&COMPLETION_TOKENS_GPT, &n) || search(&COMPLETION_TOKENS_O, &n)
+}
+
+pub fn openai_options(model: &str, limit: i64, temperature: Option<f64>) -> Map<String, Value> {
+    let modern = openai_uses_completion_tokens(model);
+    let mut options = Map::new();
+    let key = if modern { "max_completion_tokens" } else { "max_tokens" };
+    options.insert(key.into(), json!(limit));
+    if model == "gpt-6-luna" || model.starts_with("gpt-6-luna-20") {
+        options.insert("reasoning_effort".into(), json!("none"));
+    } else if modern {
+        return options;
+    }
+    if let Some(t) = temperature {
+        options.insert("temperature".into(), json!(t));
+    }
+    options
 }
 
 pub const OPENAI_BATCH_BASE_TOKENS: i64 = 100;
@@ -204,14 +220,11 @@ pub fn llamacpp_profile(effective_name: &str) -> LlamacppProfile {
 pub fn pricing(llm_type: &str, model_name: &str) -> Option<(f64, f64)> {
     let table: &[(&str, f64, f64)] = match llm_type {
         "openai" => &[
+            ("gpt-6-luna", 0.0000001, 0.0000005),
             ("gpt-4.1-mini", 0.0000004, 0.0000016),
             ("gpt-4.1", 0.000002, 0.000008),
-            ("gpt-4.1-nano", 0.0000001, 0.0000004),
             ("gpt-4o", 0.0000025, 0.00001),
             ("gpt-4o-mini", 0.00000015, 0.0000006),
-            ("gpt-3.5-turbo", 0.0000005, 0.0000015),
-            ("gpt-4", 0.00003, 0.00006),
-            ("gpt-4-turbo", 0.00001, 0.00003),
         ],
         "google" => &[
             ("gemini-2.0-flash", 0.0, 0.0),
@@ -228,8 +241,6 @@ pub fn pricing(llm_type: &str, model_name: &str) -> Option<(f64, f64)> {
 /// 各 provider 的回退模型（llama-server 只載入單一模型，無需回退）。
 pub fn fallback_models(llm_type: &str, model_name: &str) -> &'static [&'static str] {
     match (llm_type, model_name) {
-        ("openai", "gpt-4") => &["gpt-3.5-turbo"],
-        ("openai", "gpt-4-turbo") => &["gpt-4", "gpt-3.5-turbo"],
         ("google", "gemini-2.5-pro") => &["gemini-2.5-flash", "gemini-2.0-flash"],
         ("google", "gemini-2.5-flash") => &["gemini-2.0-flash", "gemini-1.5-flash"],
         ("google", "gemini-2.0-flash") => &["gemini-1.5-flash"],

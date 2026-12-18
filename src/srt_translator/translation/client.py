@@ -30,6 +30,7 @@ except ImportError:
 # 從本地模組導入
 from srt_translator.core.cache import CacheManager
 from srt_translator.core.config import get_config
+from srt_translator.core.openai_models import request_options, uses_completion_tokens
 from srt_translator.core.prompt import PromptManager
 from srt_translator.tools.srt_tools import _decode_text_record, _encode_text_record
 from srt_translator.utils.errors import TranslationError, ValidationError
@@ -557,7 +558,7 @@ class TranslationClient:
 
         # 回退機制設定
         self.fallback_models = {
-            "openai": {"gpt-4": ["gpt-3.5-turbo"], "gpt-4-turbo": ["gpt-4", "gpt-3.5-turbo"], "gpt-3.5-turbo": []},
+            "openai": {},
             "google": {
                 "gemini-2.5-pro": ["gemini-2.5-flash", "gemini-2.0-flash"],
                 "gemini-2.5-flash": ["gemini-2.0-flash", "gemini-1.5-flash"],
@@ -613,7 +614,7 @@ class TranslationClient:
                 logger.error("未安裝 OpenAI 客戶端函式庫，OpenAI 模式不可用")
                 raise ImportError("請安裝 OpenAI Python 套件: pip install openai")
 
-            self.openai_client = AsyncOpenAI(api_key=api_key, timeout=self.conn_timeout.total)
+            self.openai_client = AsyncOpenAI(api_key=api_key, timeout=self.conn_timeout.total, max_retries=0)
 
             # 為各模型載入適當的 tokenizer
             self.tokenizers: dict[str, Any] = {}
@@ -631,14 +632,11 @@ class TranslationClient:
 
             # 價格計算（每 token 單價，註解為每百萬 token 牌價）
             self.pricing = {
+                "gpt-6-luna": {"input": 0.0000001, "output": 0.0000005},
                 "gpt-4.1-mini": {"input": 0.0000004, "output": 0.0000016},  # $0.40 / $1.60 per 1M
                 "gpt-4.1": {"input": 0.000002, "output": 0.000008},  # $2.00 / $8.00 per 1M
-                "gpt-4.1-nano": {"input": 0.0000001, "output": 0.0000004},  # $0.10 / $0.40 per 1M
                 "gpt-4o": {"input": 0.0000025, "output": 0.00001},  # $2.50 / $10.00 per 1M
                 "gpt-4o-mini": {"input": 0.00000015, "output": 0.0000006},  # $0.15 / $0.60 per 1M
-                "gpt-3.5-turbo": {"input": 0.0000005, "output": 0.0000015},  # $0.50 / $1.50 per 1M
-                "gpt-4": {"input": 0.00003, "output": 0.00006},  # $30 / $60 per 1M
-                "gpt-4-turbo": {"input": 0.00001, "output": 0.00003},  # $10 / $30 per 1M
             }
         else:
             self.openai_client = None
@@ -695,13 +693,7 @@ class TranslationClient:
         normalized = model_name.strip().lower()
         return normalized.split("@", maxsplit=1)[0]
 
-    @staticmethod
-    def _openai_uses_completion_tokens(model_name: str) -> bool:
-        """GPT-5.x 與 o-series 推理模型把 max_tokens 改名為 max_completion_tokens。"""
-        normalized = model_name.strip().lower()
-        if re.match(r"^gpt-5(?:\.\d+)?(?:[-_]|$)", normalized):
-            return True
-        return bool(re.match(r"^o[134](?:[-_]|$)", normalized))
+    _openai_uses_completion_tokens = staticmethod(uses_completion_tokens)
 
     _QWEN_UD_FAMILIES: ClassVar[frozenset[str]] = frozenset({"qwen3.5", "qwen3.6"})
     # 跳過 llama.cpp JSON schema 強制輸出的家族（推理劣化或翻譯專用模型）
@@ -1195,16 +1187,14 @@ class TranslationClient:
         """載入各 OpenAI 模型的 tokenizer"""
         try:
             # 為不同模型載入適當的 tokenizer
-            if "gpt-4" in self.tokenizers:
+            if "gpt-6-luna" in self.tokenizers:
                 return  # 已經載入
 
             models = {
+                "gpt-6-luna": "o200k_base",  # tiktoken 尚未識別模型時用於限流估算
                 "gpt-4.1-mini": "o200k_base",  # GPT-4.1 系列與 GPT-4o 都使用 o200k_base
                 "gpt-4.1": "o200k_base",
                 "gpt-4o": "o200k_base",
-                "gpt-3.5-turbo": "cl100k_base",  # 適用於 gpt-3.5-turbo 和 gpt-4
-                "gpt-4": "cl100k_base",
-                "gpt-4-turbo": "cl100k_base",
             }
 
             for model, encoding_name in models.items():
@@ -1284,7 +1274,7 @@ class TranslationClient:
                 tokenizer = self.tokenizers[model]
             else:
                 # 尋找相容的 tokenizer（新模型多為 o200k_base，優先用 gpt-4.1-mini 的）
-                for m in ["gpt-4.1-mini", "gpt-4", "gpt-3.5-turbo"]:
+                for m in ["gpt-4.1-mini", "gpt-6-luna"]:
                     if m in self.tokenizers:
                         tokenizer = self.tokenizers[m]
                         break
@@ -1413,6 +1403,15 @@ class TranslationClient:
         # 連線和逾時類錯誤
         if isinstance(error, (aiohttp.ClientConnectionError, asyncio.TimeoutError)):
             return ApiErrorType.CONNECTION, error
+
+        if getattr(self, "llm_type", None) == "openai":
+            status = getattr(error, "status_code", None)
+            if status == 429:
+                return ApiErrorType.RATE_LIMIT, error
+            if status in (408, 409) or "connection error" in error_str or "timed out" in error_str:
+                return ApiErrorType.CONNECTION, error
+            if isinstance(status, int) and status >= 500:
+                return ApiErrorType.SERVER, error
 
         # OpenAI 特定錯誤
         if "rate limit" in error_str or "rate_limit" in error_str or "too many requests" in error_str:
@@ -1560,6 +1559,19 @@ class TranslationClient:
                 return result
 
             except Exception as e:
+                if self.llm_type == "openai":
+                    status = getattr(e, "status_code", None)
+                    code = getattr(e, "code", None)
+                    if status == 429 and code == "insufficient_quota":
+                        return "[翻譯錯誤: OpenAI HTTP 429，帳戶額度不足]"
+                    if status in (400, 401, 403, 404, 422) and code not in (
+                        "context_length_exceeded",
+                        "content_filter",
+                        "content_policy_violation",
+                    ):
+                        return f"[翻譯錯誤: OpenAI HTTP {status}，請檢查模型、權限或參數（{model_name}）]"
+                    if "response truncated by max_tokens" in str(e):
+                        return f"[翻譯錯誤: OpenAI 回應截斷：{e}]"
                 error_type, error = self._classify_error(e)
                 errors.append((error_type, str(error)))
 
@@ -1574,6 +1586,9 @@ class TranslationClient:
                         logger.info(f"切換到回退模型: {fallback_model}")
                         model_name = fallback_model
                         continue
+
+                if self.llm_type == "openai" and tries >= max_tries:
+                    break
 
                 # 根據錯誤類型決定等待時間
                 if error_type == ApiErrorType.RATE_LIMIT:
@@ -1853,29 +1868,17 @@ class TranslationClient:
             if "top_p" in options:
                 openai_params["top_p"] = options["top_p"]
         else:
-            # GPT-5.x 與 o-series 推理模型把 max_tokens 改成 max_completion_tokens
-            max_tokens_key = (
-                "max_completion_tokens" if self._openai_uses_completion_tokens(model_name) else "max_tokens"
-            )
+            lines = batch_line_count or 1
+            limit = self._get_openai_batch_max_tokens(lines) if lines > 1 else 150
             openai_params = {
                 "model": model_name,
                 "messages": messages,
-                "temperature": 0.1,
-                max_tokens_key: min(150, 4096),
                 "timeout": 30,
+                **request_options(model_name, limit, 0.0 if lines > 1 else 0.1),
             }
 
-        if not is_llamacpp and batch_line_count and batch_line_count > 1:
-            dynamic_max_tokens = self._get_openai_batch_max_tokens(batch_line_count)
-            tokens_key = "max_completion_tokens" if "max_completion_tokens" in openai_params else "max_tokens"
-            openai_params[tokens_key] = max(int(openai_params[tokens_key]), dynamic_max_tokens)
-            openai_params["temperature"] = 0.0
-            logger.debug(
-                "偵測到批次翻譯請求: %d 行，調整 %s=%d", batch_line_count, tokens_key, openai_params[tokens_key]
-            )
-
         # 添加 response_format 參數（適用於較新的模型）
-        if not is_llamacpp and ("gpt-4" in model_name or "gpt-3.5-turbo" in model_name):
+        if not is_llamacpp and "gpt-4" in model_name:
             openai_params["response_format"] = {"type": "text"}
 
         try:

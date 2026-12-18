@@ -60,7 +60,7 @@ def create_parser() -> argparse.ArgumentParser:
   srt-translator translate ./subtitles/ -s 英文 -t 繁體中文
 
   # 使用 OpenAI 翻譯
-  srt-translator translate video.srt -s 日文 -t 繁體中文 --provider openai --model gpt-4o
+  srt-translator translate video.srt -s 日文 -t 繁體中文 --provider openai --model gpt-6-luna
 
   # 使用 Google Gemini 翻譯
   srt-translator translate video.srt -s 日文 -t 繁體中文 --provider google

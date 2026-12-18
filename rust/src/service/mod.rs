@@ -331,6 +331,14 @@ impl TranslationService {
                 info!("智慧批次翻譯 {n} 個字幕");
             }
             let translation = self.translate_text(&prefixed, &[], model, None, false).await;
+            if llm == "openai" {
+                if translation.starts_with("[翻譯錯誤: OpenAI HTTP ") {
+                    return results.into_iter().map(|r| r.unwrap_or_else(|| translation.clone())).collect();
+                }
+                if translation.starts_with("[翻譯錯誤: OpenAI 回應截斷") {
+                    break;
+                }
+            }
             if translation.is_empty() || translation.contains("[翻譯錯誤") {
                 warn!("結構-文本分離: 批次翻譯回傳錯誤 (attempt {}/{MAX_ATTEMPTS})", attempt + 1);
                 continue;
@@ -479,6 +487,17 @@ impl TranslationService {
                 }
             };
 
+            if is_openai {
+                if let Some(fatal) = translations.iter().find(|t| t.starts_with("[翻譯錯誤: OpenAI HTTP ")) {
+                    if successful == 0 {
+                        last_error.clone_from(fatal);
+                        failed = total;
+                        self.incr(|s| s.failed_translations = failed as u64);
+                        break;
+                    }
+                    return Err(Error::Translation { message: fatal.clone(), details: Default::default() });
+                }
+            }
             for (pos, &idx) in batch_indices.iter().enumerate() {
                 done += 1;
                 match translations.get(pos) {

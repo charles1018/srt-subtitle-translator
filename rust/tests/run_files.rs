@@ -185,13 +185,14 @@ async fn stop_while_asking_conflict_is_reported_as_stopped() {
 #[tokio::test]
 async fn all_failed_file_uses_python_failure_message() {
     let f = Fixture::new(401).await;
-    let files = vec![f.input("a.srt", 1)];
+    let files = vec![f.input("a.srt", 3)];
     let events = Recorder::default();
     let summary = run_files(&f.session, &files, &TaskControl::new(), &events).await;
 
     assert_eq!(summary, RunSummary { completed: 1, stopped: false });
     let log = events.log.lock().unwrap().clone();
-    assert!(log[1].starts_with("done 1/1 翻譯失敗 | 0/1 句字幕成功，未輸出檔案。最後錯誤: [翻譯錯誤"), "{log:?}");
+    assert!(log[1].starts_with("done 1/1 翻譯失敗 | 0/3 句字幕成功，未輸出檔案。最後錯誤: [翻譯錯誤"), "{log:?}");
     assert!(log[1].ends_with(" | 總進度: 1/1"), "{log:?}");
+    assert_eq!(f._server.received_requests().await.unwrap().len(), 1);
     assert!(!f.output_of(&files[0]).exists());
 }

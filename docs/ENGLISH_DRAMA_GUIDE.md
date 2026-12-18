@@ -130,7 +130,7 @@ he's got a great spot waiting for him up there at the FD in Detroit
 
 3. **選擇 LLM 引擎**
    - GUI 目前可直接選擇 `llamacpp`、`openai`、`google`、`llamacpp`
-   - 若以翻譯品質優先，建議先從 OpenAI GPT-4o 類模型做小樣本驗證
+   - 若以翻譯品質優先，建議先從 OpenAI GPT-6 Luna做小樣本驗證
    - llama.cpp / llama.cpp 本地模型也可用，但建議選較大的中文友善模型
 
 4. **選擇字幕檔案**
@@ -153,7 +153,7 @@ uv run srt-translator translate \
   -s 英文 \
   -t 繁體中文 \
   -p openai \
-  -m gpt-4o \
+  -m gpt-6-luna \
   --content-type english_drama \
   --style localized
 ```
@@ -276,7 +276,7 @@ he's got a great spot waiting for him up there at the FD in Detroit.
    - ✅ 情感語氣保留
 
 3. **效能優化**
-   - 使用 OpenAI GPT-4 / GPT-4o 獲得最佳質量
+   - 使用 OpenAI GPT-6 Luna 並抽查專有名詞
    - 若要測試 GUI 內的其他 provider，請先用小檔案驗證整體流程
    - 啟用翻譯快取以節省 API 成本
    - 合理設定並發數（建議 3-5）

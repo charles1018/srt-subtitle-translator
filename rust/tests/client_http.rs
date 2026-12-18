@@ -37,7 +37,9 @@ struct FailThen {
 impl Respond for FailThen {
     fn respond(&self, _: &Request) -> ResponseTemplate {
         if self.count.fetch_add(1, Ordering::SeqCst) < self.failures {
-            ResponseTemplate::new(self.status).set_body_string(r#"{"error": {"message": "Loading model"}}"#)
+            ResponseTemplate::new(self.status)
+                .insert_header("retry-after-ms", "1")
+                .set_body_string(r#"{"error": {"message": "Loading model"}}"#)
         } else {
             completion(r#"{"translation": "成功"}"#)
         }
@@ -86,7 +88,7 @@ async fn rate_limit_penalizes_concurrency_and_honours_retry_after() {
     options.base_url = Some(format!("{}/v1", server.uri()));
     options.api_key = Some("sk-test".into());
     let c = TranslationClient::new(options, setup(dir.path()), None);
-    // OpenAI 的 SDK 內建重試 2 次即可吸收兩次 429
+    // 由應用層重試兩次，避免 SDK 疊加重試。
     let out = c.translate_with_retry("Hello", &[], "gpt-4.1-mini", None, false, RetryPolicy::default()).await;
     assert_eq!(out, r#"{"translation": "成功"}"#);
 }
@@ -164,4 +166,26 @@ async fn gemini_request_shape() {
     let body: Value = serde_json::from_slice(&server.received_requests().await.unwrap()[0].body).unwrap();
     assert_eq!(body["generationConfig"], json!({"temperature": 0.1, "maxOutputTokens": 150}));
     assert!(body["contents"][0]["parts"][0]["text"].as_str().unwrap().starts_with("Instructions: "));
+}
+
+#[tokio::test]
+async fn luna_rejects_invalid_parameters_without_retry() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .respond_with(ResponseTemplate::new(400).set_body_json(json!({"error":{"code":"unsupported_parameter"}})))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let dir = tempfile::tempdir().unwrap();
+    let mut options = ClientOptions::new(LlmType::OpenAi);
+    options.base_url = Some(format!("{}/v1", server.uri()));
+    options.api_key = Some("sk-test".into());
+    let c = TranslationClient::new(options, setup(dir.path()), None);
+    let out = c.translate_with_retry("Hello", &[], "gpt-6-luna", None, false, RetryPolicy::default()).await;
+    assert!(out.starts_with("[翻譯錯誤: OpenAI HTTP 400"));
+    let requests = server.received_requests().await.unwrap();
+    let body: Value = serde_json::from_slice(&requests[0].body).unwrap();
+    assert_eq!(body["reasoning_effort"], "none");
+    assert_eq!(body["max_completion_tokens"], 150);
+    assert!(body.get("max_tokens").is_none());
 }

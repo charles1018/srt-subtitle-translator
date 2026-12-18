@@ -1934,3 +1934,19 @@ class TestTranslationTask:
 
         task.resume()
         assert task.is_paused() is False
+
+
+@pytest.mark.asyncio
+async def test_openai_invalid_model_skips_batch_and_sentence_retries():
+    service = TranslationService.__new__(TranslationService)
+    service.prompt_manager = MagicMock(current_style="standard")
+    fatal = "[翻譯錯誤: OpenAI HTTP 404，請檢查模型、權限或參數（missing）]"
+    service.translate_text = AsyncMock(return_value=fatal)
+    service.translate_batch = AsyncMock()
+    subs = [SimpleNamespace(text="Hello"), SimpleNamespace(text="Bye")]
+    result = await service._translate_batch_structure_text(
+        subs, [0, 1], "openai", "missing", 1, runtime_settings={"batch_size": 2}, use_cache=False
+    )
+    assert result == [fatal, fatal]
+    service.translate_text.assert_awaited_once()
+    service.translate_batch.assert_not_awaited()

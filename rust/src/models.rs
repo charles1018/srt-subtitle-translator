@@ -23,26 +23,16 @@ pub fn load_api_key(provider: &str) -> Option<String> {
     vars.iter().find_map(|v| std::env::var(v).ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty()))
 }
 
-/// 翻譯任務的推薦模型（Python 以靜態模型資料庫計分，結果固定）。
+/// 翻譯任務的推薦模型。
 pub fn recommended_model(provider: &str) -> &'static str {
     match provider {
-        "openai" => "gpt-4.1",
+        "openai" => "gpt-6-luna",
         "google" => "gemini-3-pro",
         _ => "Hy-MT2-7B-Q4_K_M",
     }
 }
 
-const OPENAI_PRIORITY: [(&str, u32); 9] = [
-    ("gpt-4.1-mini", 1),
-    ("gpt-4.1", 2),
-    ("gpt-4.1-nano", 3),
-    ("gpt-4o", 4),
-    ("gpt-4-turbo", 5),
-    ("gpt-4", 6),
-    ("gpt-3.5-turbo-16k", 7),
-    ("gpt-3.5-turbo", 8),
-    ("gpt-4-vision-preview", 999),
-];
+const OPENAI_PRIORITY: [&str; 4] = ["gpt-6-luna", "gpt-4.1-mini", "gpt-4.1", "gpt-4o"];
 
 const GOOGLE_MODELS: [&str; 6] = [
     "gemini-3-pro",
@@ -53,20 +43,21 @@ const GOOGLE_MODELS: [&str; 6] = [
     "gemini-2.0-flash",
 ];
 
-/// 過濾並排序 OpenAI 模型：只留 GPT 系列、排除日期版本（-dddd 結尾），確保包含常用模型。
+/// 僅列出帳號回傳的文字模型，排除舊模型和日期快照。
 pub fn filter_openai_models(ids: &[String]) -> Vec<String> {
-    let dated = |id: &str| {
-        let tail: Vec<char> = id.chars().rev().take(5).collect();
-        tail.len() == 5 && tail[..4].iter().all(char::is_ascii_digit) && tail[4] == '-'
-    };
-    let mut models: Vec<String> = ids.iter().filter(|id| id.contains("gpt") && !dated(id)).cloned().collect();
-    let priority = |id: &str| OPENAI_PRIORITY.iter().find(|(m, _)| *m == id).map_or(900, |(_, p)| *p);
-    models.sort_by_key(|id| priority(id));
-    for essential in ["gpt-4.1-mini", "gpt-4.1"] {
-        if !models.iter().any(|m| m == essential) {
-            models.push(essential.to_string());
-        }
-    }
+    static DATED: std::sync::LazyLock<fancy_regex::Regex> =
+        std::sync::LazyLock::new(|| fancy_regex::Regex::new(r"-\d{4}(-\d{2}-\d{2})?$").unwrap());
+    let mut models: Vec<_> = ids
+        .iter()
+        .filter(|id| {
+            ["gpt-4.1", "gpt-4o", "gpt-5", "gpt-6"].iter().any(|p| id.starts_with(p))
+                && !matches!(id.as_str(), "gpt-4.1-nano" | "gpt-5-nano" | "gpt-5-pro")
+                && !DATED.is_match(id).unwrap_or(false)
+                && !["audio", "realtime", "transcribe", "tts", "search", "image"].iter().any(|p| id.contains(p))
+        })
+        .cloned()
+        .collect();
+    models.sort_by_key(|id| OPENAI_PRIORITY.iter().position(|m| m == id).unwrap_or(OPENAI_PRIORITY.len()));
     models
 }
 
@@ -111,7 +102,7 @@ pub async fn list_models(provider: &str, llamacpp_url: &str, api_key: Option<&st
             }
         }
         "openai" => {
-            let Some(key) = api_key else { return vec!["gpt-4.1-mini".into()] };
+            let Some(key) = api_key else { return vec!["gpt-6-luna".into()] };
             match get_json(&http, "https://api.openai.com/v1/models", Some(key)).await {
                 Some(v) => {
                     let ids: Vec<String> = v["data"]
@@ -120,7 +111,7 @@ pub async fn list_models(provider: &str, llamacpp_url: &str, api_key: Option<&st
                         .unwrap_or_default();
                     filter_openai_models(&ids)
                 }
-                None => vec!["gpt-4.1-mini".into()],
+                None => vec!["gpt-6-luna".into()],
             }
         }
         "google" if api_key.is_some() => GOOGLE_MODELS.iter().map(|s| s.to_string()).collect(),
@@ -193,7 +184,9 @@ pub async fn test_model_connection_at(
         }
         "openai" => {
             let Some(key) = api_key.filter(|k| !k.is_empty()) else { return (false, "未提供 API 金鑰".into()) };
-            let body = serde_json::json!({"model": model, "messages": hello, "max_tokens": 5});
+            let mut body = crate::client::profiles::openai_options(model, 5, None);
+            body.insert("model".into(), model.into());
+            body.insert("messages".into(), hello);
             let sent = http
                 .post(format!("{}/chat/completions", openai_base.trim_end_matches('/')))
                 .bearer_auth(key)
@@ -221,6 +214,7 @@ pub async fn test_model_connection_at(
                 }
                 429 => (false, "達到 API 速率限制，請稍後再試".into()),
                 401 => (false, "API 金鑰無效或認證失敗".into()),
+                404 => (false, format!("模型 {model} 不存在或不可用")),
                 400 if text.contains("does not exist") => (false, format!("模型 {model} 不存在或不可用")),
                 400 => (false, format!("請求錯誤: Error code: {status} - {text}")),
                 _ => (false, format!("測試連線時發生錯誤: Error code: {status} - {text}")),
@@ -273,10 +267,19 @@ mod tests {
 
     #[test]
     fn openai_filtering() {
-        let ids: Vec<String> = ["gpt-4o", "gpt-3.5-turbo-0301", "whisper-1", "gpt-4.1-mini", "gpt-5"]
-            .iter()
-            .map(|s| s.to_string())
-            .collect();
-        assert_eq!(filter_openai_models(&ids), vec!["gpt-4.1-mini", "gpt-4o", "gpt-5", "gpt-4.1"]);
+        let ids: Vec<String> = [
+            "gpt-4o",
+            "gpt-3.5-turbo-0301",
+            "whisper-1",
+            "gpt-4.1-mini",
+            "gpt-5",
+            "gpt-6-luna",
+            "gpt-4.1-nano",
+            "gpt-6-luna-2026-09-01",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+        assert_eq!(filter_openai_models(&ids), vec!["gpt-6-luna", "gpt-4.1-mini", "gpt-4o", "gpt-5"]);
     }
 }

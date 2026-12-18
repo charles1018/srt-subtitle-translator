@@ -8,7 +8,7 @@
 //! 與 Python 的差異（皆不影響翻譯內容）：
 //! - 連線/逾時錯誤依來源分類為 connection/timeout（Python 的 SDK 例外字串落入 unknown，重試前不等待）
 //! - OpenAI token 以估算法計算（Python 用 tiktoken），只影響速率限制判斷
-//! - SDK 內建重試以相同規則自行實作（llama.cpp 1 次、OpenAI 2 次；408/409/429/5xx/連線錯誤）
+//! - llama.cpp 保留 1 次傳輸層重試，OpenAI 由 translate_with_retry 統一處理
 
 pub mod concurrency;
 pub mod error;
@@ -241,7 +241,7 @@ impl TranslationClient {
         // 本地推理可能較慢（首次載入、CPU-only），llama.cpp 逾時 10 分鐘
         let (request_timeout, max_sdk_retries) = match llm_type {
             LlmType::Llamacpp => (Duration::from_secs(600), 1),
-            LlmType::OpenAi => (Duration::from_secs(30), 2),
+            LlmType::OpenAi => (Duration::from_secs(30), 0),
             LlmType::Google => (Duration::from_secs(120), 0),
         };
         let netflix = &options.netflix_style;
@@ -337,19 +337,12 @@ impl TranslationClient {
             }
             body.extend(profile.extra_body);
         } else {
-            let tokens_key = if profiles::openai_uses_completion_tokens(model_name) {
-                "max_completion_tokens"
-            } else {
-                "max_tokens"
+            let (limit, temperature) = match batch_line_count {
+                Some(n) if n > 1 => (profiles::openai_batch_max_tokens(n), 0.0),
+                _ => (150, 0.1),
             };
-            body.insert("temperature".into(), json!(0.1));
-            body.insert(tokens_key.into(), json!(150));
-            if let Some(lines) = batch_line_count.filter(|n| *n > 1) {
-                let current = body[tokens_key].as_i64().unwrap_or(150);
-                body.insert(tokens_key.into(), json!(current.max(profiles::openai_batch_max_tokens(lines))));
-                body.insert("temperature".into(), json!(0.0));
-            }
-            if model_name.contains("gpt-4") || model_name.contains("gpt-3.5-turbo") {
+            body.extend(profiles::openai_options(model_name, limit, Some(temperature)));
+            if model_name.contains("gpt-4") {
                 body.insert("response_format".into(), json!({"type": "text"}));
             }
         }
@@ -630,7 +623,29 @@ impl TranslationClient {
             match self.translate_text(text, context, &model, current_index, use_cache).await {
                 Ok(result) => return result,
                 Err(e) => {
-                    let kind = e.kind();
+                    let kind = if self.llm_type == LlmType::OpenAi {
+                        match e.status {
+                            Some(status @ (400 | 401 | 403 | 404 | 422))
+                                if !["context_length_exceeded", "content_filter", "content_policy_violation"]
+                                    .iter()
+                                    .any(|code| e.message.contains(code)) =>
+                            {
+                                return format!("[翻譯錯誤: OpenAI HTTP {status}，請檢查模型、權限或參數（{model}）]");
+                            }
+                            Some(429) if e.message.contains("insufficient_quota") => {
+                                return "[翻譯錯誤: OpenAI HTTP 429，帳戶額度不足]".into()
+                            }
+                            Some(429) => ApiErrorKind::RateLimit,
+                            Some(408 | 409) => ApiErrorKind::Connection,
+                            Some(500..=599) => ApiErrorKind::Server,
+                            None if e.message.contains("response truncated by max_tokens") => {
+                                return format!("[翻譯錯誤: OpenAI 回應截斷：{e}]")
+                            }
+                            _ => e.kind(),
+                        }
+                    } else {
+                        e.kind()
+                    };
                     errors.push((kind, e.to_string()));
                     if use_fallback && tries == 1 {
                         if let Some(fallback) = profiles::fallback_models(self.llm_type.as_str(), &model).first() {

@@ -230,7 +230,7 @@ srt-translator translate video.srt -s 日文 -t 繁體中文
 srt-translator translate ./subtitles/ -s 英文 -t 繁體中文
 
 # 使用特定模型
-srt-translator translate video.srt -s 日文 -t 繁體中文 -p openai -m gpt-4.1-mini
+srt-translator translate video.srt -s 日文 -t 繁體中文 -p openai -m gpt-6-luna
 
 # 使用 llama.cpp 本地模型（需先啟動 llama-server）
 # 建議：目前本地翻譯主力為 Hy-MT2-7B，並顯式指定 -m 以套用正確模型家族策略
@@ -245,6 +245,10 @@ srt-translator translate video.srt -s 英文 -t 繁體中文 --display-mode 翻�
 # 套用術語表
 srt-translator translate video.srt -s 日文 -t 繁體中文 -g anime
 ```
+
+選用 OpenAI 時，預設推薦 `gpt-6-luna`。若原本已指定舊模型，請在 GUI 或 CLI 改選新模型。[OpenAI 公告](https://developers.openai.com/api/docs/deprecations)列出 GPT-4.1、GPT-4.1 mini 和 GPT-4o 預定於 2027 年 1 月 14 日停用。
+
+模型清單依帳號權限而異。無金鑰或清單查詢失敗時，畫面上的推薦模型不代表已取得使用權。遇到模型、參數或權限錯誤時，程式會停止處理該檔案。請先檢查模型名稱與 API 金鑰。
 
 ### 翻譯指令參數
 
@@ -278,7 +282,7 @@ srt-translator translate video.srt -s 日文 -t 繁體中文 -g anime
 srt-translator translate video.srt -s 英文 -t 繁體中文 --structure-text
 
 # 搭配指定模型使用
-srt-translator translate video.srt -s 英文 -t 繁體中文 -p openai -m gpt-4.1-mini --structure-text
+srt-translator translate video.srt -s 英文 -t 繁體中文 -p openai -m gpt-6-luna --structure-text
 ```
 
 > **注意**：若批次翻譯的行數不匹配或句型對齊檢查失敗，系統會自動重試，最終退回標準逐條翻譯模式，品質有保護網。
@@ -619,7 +623,7 @@ llama-server -m ~/dev/model/your-model.gguf --port 8080 --jinja -c 2048 --parall
    - 源語言：日文
    - 目標語言：繁體中文
    - LLM 類型：openai
-   - 模型：gpt-4.1-mini
+   - 模型：gpt-6-luna
    - 並發數：5
    - 顯示模式：雙語對照
 5. **開始翻譯**：點擊「開始翻譯」
@@ -661,7 +665,7 @@ llama-server -m ~/dev/model/your-model.gguf --port 8080 --jinja -c 2048 --parall
      -s 英文 \
      -t 繁體中文 \
      -p openai \
-     -m gpt-4.1-mini \
+     -m gpt-6-luna \
      --structure-text
    ```
 
@@ -1083,7 +1087,7 @@ cat logs/translation.log
 ### Q8：如何提升翻譯品質？
 
 **A**：建議：
-1. 選擇更好的模型（GPT-4o / GPT-4，或 GUI 的 Gemini 2.x）
+1. 選擇更好的模型（GPT-6 Luna，或 GUI 的 Gemini 2.x）
 2. 調整提示詞以符合內容類型
 3. 選擇適合的翻譯風格
 4. 提供更多上下文（使用較低的並發數）
@@ -1104,14 +1108,14 @@ cat logs/translation.log
 
 | 內容類型 | 推薦模型 | 並發數 | 顯示模式 |
 |---------|---------|--------|---------|
-| **動畫** | Hy-MT2-7B / GPT-4o / GPT-4 | 2-4 | 雙語對照 |
-| **電影** | GPT-4o / Gemini 2.x（GUI） | 3-5 | 僅顯示翻譯 |
-| **紀錄片** | GPT-3.5-Turbo | 5-8 | 雙語對照 |
-| **教學影片** | GPT-3.5-Turbo | 5-10 | 僅顯示翻譯 |
+| **動畫** | Hy-MT2-7B / GPT-6 Luna | 2-4 | 雙語對照 |
+| **電影** | GPT-6 Luna / Gemini 2.x（GUI） | 3-5 | 僅顯示翻譯 |
+| **紀錄片** | GPT-6 Luna | 5-8 | 雙語對照 |
+| **教學影片** | GPT-6 Luna | 5-10 | 僅顯示翻譯 |
 
 ### 3. 品質保證流程
 
-1. **首次翻譯**：使用較好的模型（GPT-4）
+1. **首次翻譯**：使用 GPT-6 Luna
 2. **快速檢查**：瀏覽翻譯結果，檢查明顯錯誤
 3. **局部重譯**：發現問題時，調整提示詞後重新翻譯
 4. **人工校對**：專業內容建議人工最終校對
@@ -1134,7 +1138,7 @@ cat logs/translation.log
 # 一次處理多個檔案可以提高整體效率
 
 # 4. 使用快速模型做初稿
-# 使用 GPT-3.5 快速生成，再用 GPT-4 精修關鍵部分
+# 使用 GPT-6 Luna 生成初稿，再抽查人名和關鍵對白
 ```
 
 ### 5. 資料管理

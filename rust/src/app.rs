@@ -518,11 +518,11 @@ mod tests {
 
     #[test]
     fn model_choice_prefers_saved_then_recommended_then_first() {
-        // openai 推薦模型為 gpt-4.1
-        let list = strings(&["a", "gpt-4.1", "b"]);
+        // openai 推薦模型為 gpt-6-luna
+        let list = strings(&["a", "gpt-6-luna", "b"]);
         assert_eq!(choose_model(&list, Some("b"), "openai").1, "b");
-        assert_eq!(choose_model(&list, Some("missing"), "openai").1, "gpt-4.1");
-        assert_eq!(choose_model(&list, None, "openai").1, "gpt-4.1");
+        assert_eq!(choose_model(&list, Some("missing"), "openai").1, "gpt-6-luna");
+        assert_eq!(choose_model(&list, None, "openai").1, "gpt-6-luna");
         assert_eq!(choose_model(&strings(&["x", "y"]), Some(""), "openai").1, "x");
         assert_eq!(choose_model(&[], Some("b"), "openai"), (strings(&[NO_MODELS]), NO_MODELS.to_string()));
     }

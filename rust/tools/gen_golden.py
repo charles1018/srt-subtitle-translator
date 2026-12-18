@@ -502,7 +502,16 @@ CLIENT_MODEL_NAMES = [
     "some-model",
 ]
 
-CLIENT_OPENAI_MODELS = ["gpt-4.1-mini", "gpt-5", "gpt-5.1-mini", "o3-mini", "o1", "gpt-4o", "chatgpt-4o-latest"]
+CLIENT_OPENAI_MODELS = [
+    "gpt-6-luna",
+    "gpt-4.1-mini",
+    "gpt-5",
+    "gpt-5.1-mini",
+    "o3-mini",
+    "o1",
+    "gpt-4o",
+    "chatgpt-4o-latest",
+]
 
 RATE_LIMIT_MESSAGES = [
     "Rate limit reached. Please try again in 250ms.",
@@ -624,7 +633,7 @@ def client_cases() -> dict:
 
     pipelines = []
     runs = [("llamacpp", m) for m in ["Hy-MT2-7B-Q4_K_M.gguf", "Qwen3.6-27B-UD-Q4_K_XL", "gemma-4-12b", "some-model"]]
-    runs += [("openai", m) for m in ["gpt-4.1-mini", "gpt-5-mini"]]
+    runs += [("openai", m) for m in ["gpt-6-luna", "gpt-4.1-mini", "gpt-5-mini"]]
     for llm_type, model in runs:
         for content_type in ["general", "adult"]:
             for netflix in (False, True):

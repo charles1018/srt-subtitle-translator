@@ -11,6 +11,8 @@ from typing import Any
 
 import aiohttp
 
+from srt_translator.core.openai_models import is_translation_model, request_options
+
 # 載入環境變數（優先從 .env 檔案）
 try:
     from dotenv import load_dotenv
@@ -235,16 +237,27 @@ class ModelManager:
 
         # OpenAI 模型資訊
         openai_models = {
+            "gpt-6-luna": ModelInfo(
+                id="gpt-6-luna",
+                provider="openai",
+                name="GPT-6 Luna",
+                description="適合大量字幕翻譯，預設關閉額外推理",
+                context_length=1050000,
+                pricing="低",
+                recommended_for="字幕翻譯",
+                parallel=5,
+                tags=["recommended", "economic"],
+            ),
             "gpt-4.1-mini": ModelInfo(
                 id="gpt-4.1-mini",
                 provider="openai",
                 name="GPT-4.1 Mini",
-                description="高性價比翻譯首選：指令遵循佳、速度快，費用約為 GPT-4o 的 1/6",
+                description="舊版翻譯模型：指令遵循佳、速度快，費用約為 GPT-4o 的 1/6",
                 context_length=1047576,
                 pricing="低",
-                recommended_for="字幕翻譯與日常翻譯，最具成本效益",
+                recommended_for="既有工作流相容性",
                 parallel=30,
-                tags=["recommended", "fast", "economic", "accurate"],
+                tags=["fast", "economic", "accurate"],
                 capabilities={"translation": 0.95, "multilingual": 0.96, "context_handling": 0.96},
             ),
             "gpt-4.1": ModelInfo(
@@ -259,18 +272,6 @@ class ModelManager:
                 tags=["advanced", "accurate"],
                 capabilities={"translation": 0.98, "multilingual": 0.98, "context_handling": 0.98},
             ),
-            "gpt-4.1-nano": ModelInfo(
-                id="gpt-4.1-nano",
-                provider="openai",
-                name="GPT-4.1 Nano",
-                description="最便宜最快的輕量模型，適合大量低難度翻譯",
-                context_length=1047576,
-                pricing="低",
-                recommended_for="大批量簡單翻譯，速度與成本優先",
-                parallel=35,
-                tags=["fast", "economic"],
-                capabilities={"translation": 0.88, "multilingual": 0.88, "context_handling": 0.90},
-            ),
             "gpt-4o": ModelInfo(
                 id="gpt-4o",
                 provider="openai",
@@ -278,58 +279,10 @@ class ModelManager:
                 description="上一代旗艦模型（legacy），品質佳但費用高、速率限額較緊",
                 context_length=128000,
                 pricing="高",
-                recommended_for="既有工作流相容性，新工作建議改用 GPT-4.1 系列",
+                recommended_for="既有工作流相容性，新工作建議改用 GPT-6 Luna",
                 parallel=25,
                 tags=["legacy", "fast", "accurate"],
                 capabilities={"translation": 0.96, "multilingual": 0.97, "context_handling": 0.96},
-            ),
-            "gpt-4-turbo": ModelInfo(
-                id="gpt-4-turbo",
-                provider="openai",
-                name="GPT-4 Turbo",
-                description="強大的翻譯模型，適合需要高品質翻譯的場合",
-                context_length=128000,
-                pricing="高",
-                recommended_for="專業翻譯，需要高品質",
-                parallel=20,
-                tags=["advanced", "accurate"],
-                capabilities={"translation": 0.96, "multilingual": 0.95, "context_handling": 0.96},
-            ),
-            "gpt-4": ModelInfo(
-                id="gpt-4",
-                provider="openai",
-                name="GPT-4",
-                description="強大而穩定的翻譯模型",
-                context_length=8192,
-                pricing="高",
-                recommended_for="專業翻譯，需要高品質",
-                parallel=15,
-                tags=["advanced", "stable"],
-                capabilities={"translation": 0.94, "multilingual": 0.93, "context_handling": 0.95},
-            ),
-            "gpt-3.5-turbo-16k": ModelInfo(
-                id="gpt-3.5-turbo-16k",
-                provider="openai",
-                name="GPT-3.5 Turbo (16K)",
-                description="具有較大上下文視窗的經濟型模型",
-                context_length=16384,
-                pricing="中",
-                recommended_for="包含較多上下文的一般翻譯",
-                parallel=30,
-                tags=["balanced", "extended_context"],
-                capabilities={"translation": 0.88, "multilingual": 0.86, "context_handling": 0.90},
-            ),
-            "gpt-3.5-turbo": ModelInfo(
-                id="gpt-3.5-turbo",
-                provider="openai",
-                name="GPT-3.5 Turbo",
-                description="平衡經濟性和翻譯品質的模型",
-                context_length=4096,
-                pricing="低",
-                recommended_for="日常翻譯，最具成本效益",
-                parallel=35,
-                tags=["balanced", "economic"],
-                capabilities={"translation": 0.85, "multilingual": 0.84, "context_handling": 0.82},
             ),
         }
 
@@ -591,14 +544,14 @@ class ModelManager:
 
     def _create_default_openai_model(self) -> ModelInfo:
         """建立預設 OpenAI 模型"""
-        key = "openai:gpt-4.1-mini"
+        key = "openai:gpt-6-luna"
         if key in self.model_database:
             model = self.model_database[key]
         else:
             model = ModelInfo(
-                id="gpt-4.1-mini",
+                id="gpt-6-luna",
                 provider="openai",
-                name="GPT-4.1 Mini",
+                name="GPT-6 Luna",
                 description="OpenAI 的高性價比模型",
                 pricing="低",
                 recommended_for="一般翻譯任務",
@@ -728,7 +681,7 @@ class ModelManager:
             預設模型名稱
         """
         provider_defaults = {
-            "openai": "gpt-4.1-mini",  # 品質/成本/速率限額最平衡的選擇
+            "openai": "gpt-6-luna",
             "google": "gemini-2.0-flash",  # 最快速且經濟的選擇
             "llamacpp": "local-model",  # llama-server 載入的模型
         }
@@ -758,9 +711,9 @@ class ModelManager:
         # 嘗試在 OpenAI 預設模型中查找
         openai_models = {
             "gpt-4.1-mini": {
-                "description": "高性價比翻譯首選，指令遵循佳、速度快",
+                "description": "舊版翻譯模型，指令遵循佳、速度快",
                 "pricing": "低",
-                "recommended_for": "字幕翻譯與日常翻譯，最具成本效益",
+                "recommended_for": "既有工作流相容性",
                 "parallel": 30,
             },
             "gpt-4.1": {
@@ -769,41 +722,11 @@ class ModelManager:
                 "recommended_for": "專業翻譯，需要最高品質",
                 "parallel": 25,
             },
-            "gpt-4.1-nano": {
-                "description": "最便宜最快的輕量模型",
-                "pricing": "低",
-                "recommended_for": "大批量簡單翻譯",
-                "parallel": 35,
-            },
             "gpt-4o": {
                 "description": "上一代旗艦模型（legacy），品質佳但費用高",
                 "pricing": "高",
-                "recommended_for": "既有工作流相容性，新工作建議改用 GPT-4.1 系列",
+                "recommended_for": "既有工作流相容性，新工作建議改用 GPT-6 Luna",
                 "parallel": 20,
-            },
-            "gpt-4-turbo": {
-                "description": "強大的翻譯模型，適合需要高品質翻譯的場合",
-                "pricing": "高",
-                "recommended_for": "專業翻譯，需要高品質",
-                "parallel": 15,
-            },
-            "gpt-4": {
-                "description": "強大而穩定的翻譯模型",
-                "pricing": "高",
-                "recommended_for": "專業翻譯，需要高品質",
-                "parallel": 10,
-            },
-            "gpt-3.5-turbo-16k": {
-                "description": "具有較大上下文視窗的翻譯模型",
-                "pricing": "中",
-                "recommended_for": "包含較多上下文的翻譯",
-                "parallel": 25,
-            },
-            "gpt-3.5-turbo": {
-                "description": "平衡經濟性和翻譯品質的模型",
-                "pricing": "低",
-                "recommended_for": "日常翻譯，最具成本效益",
-                "parallel": 30,
             },
         }
         if model_name in openai_models:
@@ -821,6 +744,11 @@ class ModelManager:
             推薦的模型資訊，若無適合的則回傳 None
         """
         available_providers = [provider] if provider else self.config.get("default_providers", ["llamacpp", "openai"])
+
+        if provider == "openai" and task_type in ("translation", "subtitle"):
+            preferred = self.model_database.get("openai:gpt-6-luna")
+            if preferred and preferred.available:
+                return preferred
 
         # 定義不同任務的能力權重
         task_weights = {
@@ -891,7 +819,7 @@ class ModelManager:
         try:
             client = OpenAI(api_key=api_key)
             response = client.chat.completions.create(
-                model=model_name, messages=[{"role": "user", "content": "Hello"}], max_tokens=5
+                model=model_name, messages=[{"role": "user", "content": "Hello"}], **request_options(model_name, 5)
             )
 
             if response and response.choices and len(response.choices) > 0:
@@ -903,6 +831,8 @@ class ModelManager:
             return False, "達到 API 速率限制，請稍後再試"
         except openai.AuthenticationError:
             return False, "API 金鑰無效或認證失敗"
+        except openai.NotFoundError:
+            return False, f"模型 {model_name} 不存在或不可用"
         except openai.BadRequestError as e:
             if "does not exist" in str(e):
                 return False, f"模型 {model_name} 不存在或不可用"
@@ -1225,23 +1155,13 @@ class ModelManager:
             models_response = client.models.list()
 
             # 優先推薦適合翻譯的模型
-            translation_priority = {
-                "gpt-4.1-mini": 1,
-                "gpt-4.1": 2,
-                "gpt-4.1-nano": 3,
-                "gpt-4o": 4,
-                "gpt-4-turbo": 5,
-                "gpt-4": 6,
-                "gpt-3.5-turbo-16k": 7,
-                "gpt-3.5-turbo": 8,
-                "gpt-4-vision-preview": 999,
-            }
+            translation_priority = {"gpt-6-luna": 0, "gpt-4.1-mini": 1, "gpt-4.1": 2, "gpt-4o": 3}
 
             # 過濾模型
             model_list = []
             for model in models_response:
                 # 只包含 GPT 系列，且排除日期版本(如 gpt-3.5-turbo-0301)
-                if "gpt" in model.id and not re.search(r"-\d{4}$", model.id):
+                if is_translation_model(model.id):
                     key = f"openai:{model.id}"
                     if key in self.model_database:
                         model_info = self.model_database[key]
@@ -1261,24 +1181,6 @@ class ModelManager:
 
             # 按翻譯優先級排序
             model_list.sort(key=lambda x: translation_priority.get(x.id, 900))
-
-            # 確保列表中有最常用的模型
-            essential_models = ["gpt-4.1-mini", "gpt-4.1"]
-            for model_id in essential_models:
-                if not any(m.id == model_id for m in model_list):
-                    key = f"openai:{model_id}"
-                    if key in self.model_database:
-                        model_info = self.model_database[key]
-                    else:
-                        model_info = ModelInfo(
-                            id=model_id,
-                            provider="openai",
-                            name=self._format_model_name(model_id),
-                            description="OpenAI 模型",
-                            pricing="中" if "gpt-4" in model_id else "低",
-                            recommended_for="一般翻譯任務",
-                        )
-                    model_list.append(model_info)
 
             logger.info(f"檢測到 {len(model_list)} 個 OpenAI 模型")
             return model_list

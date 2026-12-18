@@ -387,7 +387,7 @@ async def test_translate_text(mock_openai_client):
     result = await client.translate_text(
         "Hello",
         [],
-        "gpt-4o-mini",
+        "gpt-6-luna",
     )
 
     assert result is not None
@@ -751,3 +751,9 @@ jobs:
 
 **最後更新**：2026-06-11
 **版本**：1.3.0
+
+### OpenAI 字幕翻譯
+
+Python 的 `core/openai_models.py` 和 Rust 的 `client/profiles.rs` 共用各自的連線測試與翻譯參數規則。兩版沿用 Chat Completions。Luna 使用 `max_completion_tokens` 與 `reasoning_effort=none`，單句與批次的 temperature 分別為 0.1 和 0。其他 GPT-5、GPT-6 和支援的 o 系列省略 temperature。費用按[標準輸入與輸出單價](https://developers.openai.com/api/docs/models/gpt-6-luna)估算，未扣除快取折扣。
+
+OpenAI 的傳輸層不再自行重試，翻譯端預設最多嘗試三次。若批次回應截斷，服務層直接退回逐句翻譯。行數或句型不符仍會先重試原批次。

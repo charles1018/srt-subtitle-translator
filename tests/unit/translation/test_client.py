@@ -1844,3 +1844,46 @@ class TestNetflixStyleBatchResponse:
         result = client._apply_netflix_style_to_batch_response(batch_text)
 
         assert len(result.split("\n")) == 3
+
+
+@pytest.mark.asyncio
+@patch("srt_translator.translation.client.CacheManager")
+@patch("srt_translator.translation.client.PromptManager")
+@patch("srt_translator.translation.client.AsyncOpenAI")
+async def test_luna_request_and_cost(mock_openai, mock_prompt, mock_cache):
+    client = TranslationClient("openai", api_key="sk-test")
+    assert mock_openai.call_args.kwargs["max_retries"] == 0
+    response = MagicMock(choices=[MagicMock(finish_reason="stop", message=MagicMock(content="你好"))])
+    response.usage = MagicMock(prompt_tokens=100, completion_tokens=10)
+    create = AsyncMock(return_value=response)
+    mock_openai.return_value.chat.completions.create = create
+    messages = [{"role": "user", "content": "Hello"}]
+    assert await client._translate_with_openai(messages, "gpt-6-luna") == "你好"
+    assert create.call_args.kwargs == {
+        "model": "gpt-6-luna",
+        "messages": messages,
+        "max_completion_tokens": 150,
+        "temperature": 0.1,
+        "reasoning_effort": "none",
+        "timeout": 30,
+    }
+    assert client.metrics.total_cost == pytest.approx(0.000015)
+    await client._translate_with_openai(messages, "gpt-5-mini")
+    assert "temperature" not in create.call_args.kwargs
+    assert "reasoning_effort" not in create.call_args.kwargs
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("status", "code"), [(400, "unsupported_parameter"), (404, "model_not_found"), (429, "insufficient_quota")]
+)
+async def test_openai_permanent_error_stops_retries(status, code):
+    error = Exception("request rejected")
+    error.status_code = status
+    error.code = code
+    client = TranslationClient.__new__(TranslationClient)
+    client.llm_type = "openai"
+    client.translate_text = AsyncMock(side_effect=error)
+    result = await client.translate_with_retry("Hello", [], "gpt-6-luna")
+    assert result.startswith(f"[翻譯錯誤: OpenAI HTTP {status}")
+    client.translate_text.assert_awaited_once()

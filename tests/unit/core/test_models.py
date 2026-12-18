@@ -487,7 +487,7 @@ class TestModelManagerDefaultModels:
 
         assert isinstance(model, ModelInfo)
         assert model.provider == "openai"
-        assert model.id == "gpt-4.1-mini"
+        assert model.id == "gpt-6-luna"
 
     def test_create_default_openai_model_not_in_db(self, temp_dir):
         """測試建立不在資料庫中的 OpenAI 預設模型"""
@@ -495,14 +495,14 @@ class TestModelManagerDefaultModels:
         config_file.parent.mkdir(exist_ok=True)
         manager = ModelManager(str(config_file))
 
-        # 清空資料庫中的 openai:gpt-4.1-mini
-        if "openai:gpt-4.1-mini" in manager.model_database:
-            del manager.model_database["openai:gpt-4.1-mini"]
+        # 清空資料庫中的 openai:gpt-6-luna
+        if "openai:gpt-6-luna" in manager.model_database:
+            del manager.model_database["openai:gpt-6-luna"]
 
         model = manager._create_default_openai_model()
 
         assert isinstance(model, ModelInfo)
-        assert model.id == "gpt-4.1-mini"
+        assert model.id == "gpt-6-luna"
 
     def test_get_default_model_llamacpp(self, manager):
         """測試獲取 llama.cpp 預設模型"""
@@ -514,7 +514,7 @@ class TestModelManagerDefaultModels:
         """測試獲取 OpenAI 預設模型"""
         model_name = manager.get_default_model("openai")
 
-        assert model_name == "gpt-4.1-mini"
+        assert model_name == "gpt-6-luna"
 
 
 class TestModelManagerModelInfo:
@@ -623,6 +623,7 @@ class TestModelManagerRecommendation:
     def test_get_recommended_model_with_provider(self, manager):
         """測試指定 provider 獲取推薦模型"""
         model = manager.get_recommended_model(task_type="translation", provider="openai")
+        assert model is not None and model.id == "gpt-6-luna"
 
         assert model is None or isinstance(model, ModelInfo)
         if model:

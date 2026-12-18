@@ -885,6 +885,16 @@ class TranslationService:
                             use_cache=use_cache,
                         )
 
+                if llm_type == "openai":
+                    fatal = next((t for t in translations if t and t.startswith("[翻譯錯誤: OpenAI HTTP ")), None)
+                    if fatal:
+                        if successful_count == 0:
+                            last_error = fatal
+                            self._incr_stat("failed_translations", total_subtitles - failed_count)
+                            failed_count = total_subtitles
+                            break
+                        raise TranslationError(fatal)
+
                 # 應用翻譯結果
                 for batch_idx, idx in enumerate(batch_indices):
                     if batch_idx >= len(translations):
@@ -1066,6 +1076,11 @@ class TranslationService:
                 )
                 translation = await self.translate_text(prefixed_text, [], llm_type, model_name, use_cache=False)
 
+                if llm_type == "openai" and translation:
+                    if translation.startswith("[翻譯錯誤: OpenAI HTTP "):
+                        return [item or translation for item in cached_results]
+                    if translation.startswith("[翻譯錯誤: OpenAI 回應截斷"):
+                        break
                 if not translation or "[翻譯錯誤" in translation:
                     logger.warning(
                         "結構-文本分離: 批次翻譯回傳錯誤 (attempt %d/%d)",

@@ -241,7 +241,7 @@ cache_manager = CacheManager(db_path="data/translation_cache.db")
 
 **範例**：
 ```python
-translation = cache_manager.get_cached_translation("Hello, world!", ["Previous subtitle"], "gpt-4.1-mini")
+translation = cache_manager.get_cached_translation("Hello, world!", ["Previous subtitle"], "gpt-6-luna")
 ```
 
 ##### `store_translation(source_text: str, target_text: str, context_texts: List[str], model_name: str, style: str = "standard", prompt_version: str = "") -> bool`
@@ -258,7 +258,7 @@ translation = cache_manager.get_cached_translation("Hello, world!", ["Previous s
 
 **範例**：
 ```python
-cache_manager.store_translation("Hello, world!", "你好，世界！", ["Previous subtitle"], "gpt-4.1-mini")
+cache_manager.store_translation("Hello, world!", "你好，世界！", ["Previous subtitle"], "gpt-6-luna")
 ```
 
 ##### `get_cache_stats() -> Dict[str, Any]`
@@ -411,7 +411,7 @@ model_manager = ModelManager()
 models = await model_manager.get_model_list_async("openai")
 model_ids = [model.id for model in models]
 
-# ['gpt-4.1', 'gpt-4.1-mini', ...]
+# ['gpt-6-luna', 'gpt-4.1-mini', ...]
 ```
 
 ##### `get_model_list(llm_type: str, api_key: str | None = None) -> list[str]`
@@ -448,7 +448,7 @@ if model:
 
 **範例**：
 ```python
-result = await model_manager.test_model_connection("gpt-4.1", "openai")
+result = await model_manager.test_model_connection("gpt-6-luna", "openai")
 print(result["success"], result["message"])
 ```
 
@@ -627,7 +627,7 @@ client = TranslationClient(llm_type="openai", api_key="your-api-key", cache_db_p
 
 **範例**：
 ```python
-translation = await client.translate_text("Hello, world!", ["Previous subtitle here"], "gpt-4.1")
+translation = await client.translate_text("Hello, world!", ["Previous subtitle here"], "gpt-6-luna")
 # '你好，世界！'
 ```
 
@@ -655,7 +655,7 @@ texts = [
     ("World", ["Hello"]),
     ("How are you?", ["Hello", "World"]),
 ]
-translations = await client.translate_batch(texts, "gpt-4.1", concurrent_limit=3)
+translations = await client.translate_batch(texts, "gpt-6-luna", concurrent_limit=3)
 # ['你好', '世界', '你好嗎？']
 ```
 
@@ -681,7 +681,7 @@ manager = TranslationManager(
     file_path="input.srt",
     source_lang="日文",
     target_lang="繁體中文",
-    model_name="gpt-4.1",
+    model_name="gpt-6-luna",
     parallel_requests=3,
     progress_callback=None,
     complete_callback=None,
@@ -1080,7 +1080,7 @@ async def translate_file():
 
     # 翻譯
     translated = await translation_service.translate_text(
-        subtitle_info.subtitles[0].text, ["Previous context"], "openai", "gpt-4.1-mini"
+        subtitle_info.subtitles[0].text, ["Previous context"], "openai", "gpt-6-luna"
     )
 
     print(f"翻譯結果: {translated}")
@@ -1098,14 +1098,14 @@ from srt_translator.core.cache import CacheManager
 cache_manager = CacheManager()
 
 # 嘗試從快取獲取
-cached = cache_manager.get_cached_translation("Hello", [], "gpt-4.1-mini")
+cached = cache_manager.get_cached_translation("Hello", [], "gpt-6-luna")
 
 if cached:
     print(f"快取命中: {cached}")
 else:
     # 翻譯並儲存到快取
     translation = "你好"
-    cache_manager.store_translation("Hello", translation, [], "gpt-4.1-mini")
+    cache_manager.store_translation("Hello", translation, [], "gpt-6-luna")
 ```
 
 ### 範例 3：自訂配置
@@ -1141,7 +1141,7 @@ async def batch_translate():
         ("Nice to meet you.", ["Hello, world!", "How are you?"]),
     ]
 
-    results = await client.translate_batch(texts, "gpt-4.1-mini", concurrent_limit=3)
+    results = await client.translate_batch(texts, "gpt-6-luna", concurrent_limit=3)
 
     for (original, _), translated in zip(texts, results):
         print(f"{original} → {translated}")
@@ -1175,7 +1175,7 @@ from srt_translator.utils import safe_execute, format_exception
 from srt_translator.utils.errors import TranslationError
 
 try:
-    result = await client.translate_text(text, [], "gpt-4.1-mini")
+    result = await client.translate_text(text, [], "gpt-6-luna")
 except TranslationError as e:
     logger.error(format_exception(e))
 ```
@@ -1186,10 +1186,10 @@ except TranslationError as e:
 
 ```python
 # ✅ 正確
-translation = await client.translate_text(text, context_texts, "gpt-4.1-mini")
+translation = await client.translate_text(text, context_texts, "gpt-6-luna")
 
 # ❌ 錯誤
-translation = client.translate_text(text, context_texts, "gpt-4.1-mini")
+translation = client.translate_text(text, context_texts, "gpt-6-luna")
 ```
 
 ### 4. 資源清理

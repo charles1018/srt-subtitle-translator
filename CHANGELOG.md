@@ -14,6 +14,8 @@
 
 ### Changed
 
+- Python 與 Rust 的 OpenAI 字幕翻譯預設推薦 `gpt-6-luna`，同步更新模型探索、連線測試與費用估算。模型或權限錯誤會停止檔案翻譯，避免逐句重送。批次截斷時直接改用逐句翻譯。
+
 - **依賴升級至最新穩定版（Python >=3.11 / Rust / CI）**：
   - Python 最低支援版本由 3.10 升至 **3.11**（3.10 已於 2026-10 EOL），移除 `uv.lock` 雙版本分流；runtime 升級 `openai` 3.19.2→3.73.0、`google-genai` 2.25.0→**3.11.1**（major，預設 API 端點由 `v1beta` 改為 `v1`，如需 `-preview`/`-latest` 別名可設 `GOOGLE_GENAI_API_VERSION=v1beta`）、`webvtt-py` 0.5.1→0.9.0（`FileHandler` 改遍歷 `vtt.captions` 並通過 `-W error::DeprecationWarning`）、`aiohttp` 3.14.3→3.14.5（`client.py` 補用 `ClientTimeout`）、`tkinterdnd2` 0.6.3→0.7.0、`python-dotenv` 1.2.3→1.2.4、`psutil` 7.2.2；`requirements.txt` 補齊 `opencc-python-reimplemented>=0.1.7` 與 `pyproject.toml` 同步；dev 升級 `ruff` 0.16.9→0.17.8、`mypy` 2.3.1→2.5.0、`pytest` 9.1.1→9.2.0、`pytest-asyncio` 1.4.0→1.5.0、`pytest-mock` 3.16.0→3.17.0、`pre-commit` 4.6.2→4.7.0；`chardet` 仍維持 `<6`
   - Rust 工作區（`rust/`）：`fancy-regex` 0.14→**0.21.0**（`prompt/mod.rs` 配合新 `Input` trait 改傳 `normalized.as_ref()`）、`rusqlite` 0.40.2→**0.44.0**（內建 SQLite 3.55.0）、`tokio` 1.53.1→1.54.2、`chrono` 0.4.45→0.4.46、`rand` 0.10.3→0.10.5、`log` 0.4.34→0.4.35、`flate2` 1.1.10→1.1.11，以及 `clap` 4.6.10、`serde` 1.0.230、`serde_json` 1.0.157、`indexmap` 2.15.0、`encoding_rs` 0.8.44、`anyhow` 1.0.105；Tauri GUI 升級 `tauri` 2.12→2.13.1、`tauri-build` 2.7→2.8.1、`tauri-plugin-dialog` 2.8→2.9.0；MSRV 同步更新（CLI `1.85→1.89`，GUI `1.90→1.94`）

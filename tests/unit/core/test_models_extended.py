@@ -409,13 +409,18 @@ class TestModelManagerOpenAIModelsAsync:
         assert isinstance(result, list)
         assert len(result) == 1
         assert result[0].provider == "openai"
-        assert result[0].id == "gpt-4.1-mini"
+        assert result[0].id == "gpt-6-luna"
 
     @pytest.mark.asyncio
     async def test_get_openai_models_sorting(self, manager):
         """測試模型按翻譯優先級排序"""
         # Mock OpenAI client
-        mock_models = [MagicMock(id="gpt-3.5-turbo"), MagicMock(id="gpt-4"), MagicMock(id="gpt-4o")]
+        mock_models = [
+            MagicMock(id="gpt-3.5-turbo"),
+            MagicMock(id="gpt-4"),
+            MagicMock(id="gpt-4o"),
+            MagicMock(id="gpt-6-luna"),
+        ]
 
         with patch("srt_translator.core.models.OPENAI_AVAILABLE", True):  # noqa: SIM117
             with patch("srt_translator.core.models.OpenAI") as mock_client:
@@ -425,19 +430,14 @@ class TestModelManagerOpenAIModelsAsync:
 
                 result = await manager._get_openai_models_async(api_key="test-key")
 
-                # gpt-4o 應該排在最前面
-                assert isinstance(result, list)
-                assert len(result) > 0
-                # 驗證結果包含預期模型
-                model_ids = [m.id for m in result]
-                assert "gpt-4o" in model_ids or "gpt-3.5-turbo" in model_ids
+                assert [m.id for m in result] == ["gpt-6-luna", "gpt-4o"]
 
     @pytest.mark.asyncio
     async def test_get_openai_models_excludes_date_versions(self, manager):
         """測試排除日期版本的模型"""
         mock_models = [
-            MagicMock(id="gpt-3.5-turbo"),
-            MagicMock(id="gpt-3.5-turbo-0301"),  # 應該被排除
+            MagicMock(id="gpt-4.1-nano"),
+            MagicMock(id="gpt-6-luna-2026-09-01"),  # 應該被排除
             MagicMock(id="gpt-4"),
         ]
 
@@ -451,7 +451,7 @@ class TestModelManagerOpenAIModelsAsync:
 
                 model_ids = [m.id for m in result]
                 # 不應該包含日期版本
-                assert "gpt-3.5-turbo-0301" not in model_ids or len(result) == 1
+                assert model_ids == []
 
     @pytest.mark.asyncio
     async def test_get_openai_models_error_handling(self, manager):
@@ -465,4 +465,4 @@ class TestModelManagerOpenAIModelsAsync:
                 # 應該返回預設模型
                 assert isinstance(result, list)
                 assert len(result) == 1
-                assert result[0].id == "gpt-4.1-mini"
+                assert result[0].id == "gpt-6-luna"
